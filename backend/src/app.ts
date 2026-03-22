@@ -1,0 +1,29 @@
+import express from "express";
+import cors from "cors";
+
+import { env } from "./config/env";
+import { errorHandler, notFoundHandler } from "./middleware/error-handler";
+import { healthRouter } from "./routes/health.routes";
+
+export const app = express();
+
+app.use(
+  cors({
+    origin: env.corsOrigin,
+    credentials: true,
+  }),
+);
+app.use(express.json());
+
+app.get("/", (_req, res) => {
+  res.json({
+    name: "cmpt353-project-backend",
+    message: "Environment scaffold is running.",
+  });
+});
+
+app.use("/health", healthRouter);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
