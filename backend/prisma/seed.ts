@@ -1,49 +1,223 @@
 import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
+import {
+  AttachmentTargetType,
+  PrismaClient,
+  UserRole,
+  VoteTargetType,
+} from "@prisma/client";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  // This file is a Prisma seed entry point.
-  // Prisma will run it when you execute `npm run prisma:seed`.
-  //
-  // Its job is to populate the database with data that is useful before the app
-  // starts being used, for example:
-  // - required system data
-  // - default roles or permissions
-  // - initial admin/moderator accounts
-  // - predefined channels or categories
-  //
-  // It is NOT part of your normal application runtime.
-  // Your real app routes, controllers, auth flow, and business logic do not call
-  // this file on normal requests.
-  //
-  // Right now this scaffold intentionally does not insert any fake/dev records.
-  // That keeps the database empty so you can build your real features from
-  // scratch without sample data being mixed in.
-  //
-  // Later, if your completed project needs first-run setup, replace this no-op
-  // section with the minimum real initialization your application requires.
-  // Examples:
-  // - create a single bootstrap admin account from secure env vars
-  // - create required built-in channels
-  // - insert fixed lookup/config rows your app expects to exist
-  //
-  // Example shape for real work later:
-  // await prisma.user.upsert({
-  //   where: { username: process.env.ADMIN_USERNAME! },
-  //   update: {},
-  //   create: {
-  //     username: process.env.ADMIN_USERNAME!,
-  //     displayName: "Administrator",
-  //     passwordHash: "<insert your real password hash here>",
-  //     role: "ADMIN",
-  //   },
-  // });
-  //
-  // If your final project does not need any automatic bootstrap data, it is also
-  // valid to keep this file as a documented no-op.
-  await prisma.$queryRaw`SELECT 1`;
+  const users = [
+    {
+      id: "seed-user-admin",
+      username: "admin",
+      displayName: "Admin User",
+      passwordHash: "seed-hash-admin",
+      role: UserRole.ADMIN,
+    },
+    {
+      id: "seed-user-alice",
+      username: "alice",
+      displayName: "Alice",
+      passwordHash: "seed-hash-alice",
+      role: UserRole.MEMBER,
+    },
+    {
+      id: "seed-user-bob",
+      username: "bob",
+      displayName: "Bob",
+      passwordHash: "seed-hash-bob",
+      role: UserRole.MEMBER,
+    },
+  ];
+
+  for (const user of users) {
+    await prisma.user.upsert({
+      where: { id: user.id },
+      update: {
+        username: user.username,
+        displayName: user.displayName,
+        passwordHash: user.passwordHash,
+        role: user.role,
+      },
+      create: user,
+    });
+  }
+
+  const channels = [
+    {
+      id: "seed-channel-general",
+      name: "general",
+      description: "General course and project discussion.",
+      createdById: "seed-user-admin",
+    },
+    {
+      id: "seed-channel-docker",
+      name: "docker",
+      description: "Containerization and deployment questions.",
+      createdById: "seed-user-admin",
+    },
+    {
+      id: "seed-channel-typescript",
+      name: "typescript",
+      description: "Frontend and backend TypeScript help.",
+      createdById: "seed-user-admin",
+    },
+  ];
+
+  for (const channel of channels) {
+    await prisma.channel.upsert({
+      where: { id: channel.id },
+      update: {
+        name: channel.name,
+        description: channel.description,
+        createdById: channel.createdById,
+      },
+      create: channel,
+    });
+  }
+
+  const posts = [
+    {
+      id: "seed-post-setup",
+      channelId: "seed-channel-general",
+      authorId: "seed-user-alice",
+      title: "How should we organize the project repo?",
+      body: "Looking for a clean way to split frontend, backend, and database work.",
+    },
+    {
+      id: "seed-post-docker",
+      channelId: "seed-channel-docker",
+      authorId: "seed-user-bob",
+      title: "Docker compose startup issue",
+      body: "The database starts, but I need to verify how the backend should wait for it.",
+    },
+  ];
+
+  for (const post of posts) {
+    await prisma.post.upsert({
+      where: { id: post.id },
+      update: {
+        channelId: post.channelId,
+        authorId: post.authorId,
+        title: post.title,
+        body: post.body,
+      },
+      create: post,
+    });
+  }
+
+  const replies = [
+    {
+      id: "seed-reply-1",
+      postId: "seed-post-setup",
+      parentReplyId: null,
+      authorId: "seed-user-admin",
+      body: "Keep the frontend and backend isolated, then connect them through an API contract.",
+    },
+    {
+      id: "seed-reply-2",
+      postId: "seed-post-setup",
+      parentReplyId: "seed-reply-1",
+      authorId: "seed-user-alice",
+      body: "That makes sense. I will keep shared assumptions documented in the README.",
+    },
+    {
+      id: "seed-reply-3",
+      postId: "seed-post-docker",
+      parentReplyId: null,
+      authorId: "seed-user-admin",
+      body: "Use the compose health check and keep the backend retry-friendly.",
+    },
+  ];
+
+  for (const reply of replies) {
+    await prisma.reply.upsert({
+      where: { id: reply.id },
+      update: {
+        postId: reply.postId,
+        parentReplyId: reply.parentReplyId,
+        authorId: reply.authorId,
+        body: reply.body,
+      },
+      create: reply,
+    });
+  }
+
+  const votes = [
+    {
+      id: "seed-vote-1",
+      userId: "seed-user-admin",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-setup",
+      value: 1,
+    },
+    {
+      id: "seed-vote-2",
+      userId: "seed-user-bob",
+      targetType: VoteTargetType.REPLY,
+      targetId: "seed-reply-1",
+      value: 1,
+    },
+    {
+      id: "seed-vote-3",
+      userId: "seed-user-alice",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-docker",
+      value: -1,
+    },
+  ];
+
+  for (const vote of votes) {
+    await prisma.vote.upsert({
+      where: { id: vote.id },
+      update: {
+        userId: vote.userId,
+        targetType: vote.targetType,
+        targetId: vote.targetId,
+        value: vote.value,
+      },
+      create: vote,
+    });
+  }
+
+  const attachments = [
+    {
+      id: "seed-attachment-1",
+      targetType: AttachmentTargetType.POST,
+      targetId: "seed-post-docker",
+      mimeType: "image/png",
+      sizeBytes: 245760,
+      storagePath: "seed/post-docker-compose.png",
+      originalFilename: "docker-compose-screenshot.png",
+    },
+    {
+      id: "seed-attachment-2",
+      targetType: AttachmentTargetType.REPLY,
+      targetId: "seed-reply-3",
+      mimeType: "text/plain",
+      sizeBytes: 1024,
+      storagePath: "seed/backend-health.txt",
+      originalFilename: "backend-health.txt",
+    },
+  ];
+
+  for (const attachment of attachments) {
+    await prisma.attachment.upsert({
+      where: { id: attachment.id },
+      update: {
+        targetType: attachment.targetType,
+        targetId: attachment.targetId,
+        mimeType: attachment.mimeType,
+        sizeBytes: attachment.sizeBytes,
+        storagePath: attachment.storagePath,
+        originalFilename: attachment.originalFilename,
+      },
+      create: attachment,
+    });
+  }
 }
 
 main()

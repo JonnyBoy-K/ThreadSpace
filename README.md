@@ -113,7 +113,7 @@ npm run prisma:migrate
 
 ## Seed Support
 
-The repository includes a Prisma seed entry point, but it is currently a documented no-op and does not insert fake data.
+The repository includes a Prisma seed script that inserts sample users, channels, posts, replies, votes, and attachments for development and assignment setup.
 
 Run it with:
 
@@ -121,7 +121,7 @@ Run it with:
 npm run prisma:seed
 ```
 
-Use `backend/prisma/seed.ts` later only if your completed project needs first-run bootstrap data such as a required admin account or built-in channels.
+The seed data in `backend/prisma/seed.ts` is idempotent and uses fixed IDs so it can be re-run during development without creating duplicate rows.
 
 ## Local Development Without Docker
 
