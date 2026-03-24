@@ -1,11 +1,351 @@
+import { Prisma } from "@prisma/client";
 import { Request, Response } from "express";
+import { prisma } from "../lib/prisma";
 
-export const getChannels = (req: Request, res: Response) => {};
+// gets all channels
+export const getChannels = async (_req: Request, res: Response) => {
+  try {
+    const channels = await prisma.channel.findMany({
+      orderBy: {
+        name: "asc",
+      },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        createdAt: true,
+        updatedAt: true,
+        createdBy: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+    });
 
-export const postChannel = (req: Request, res: Response) => {};
+    res.status(200).json({
+      channels: channels.map((channel) => ({
+        id: channel.id,
+        name: channel.name,
+        description: channel.description,
+        createdAt: channel.createdAt,
+        updatedAt: channel.updatedAt,
+        createdBy: channel.createdBy,
+        postCount: channel._count.posts,
+      })),
+    });
+  } catch (error) {
+    console.error("Failed to fetch channels", error);
+    res.status(500).json({
+      message: "Failed to fetch channels",
+    });
+  }
+};
 
-export const getChannelById = (req: Request, res: Response) => {};
+//posts a channel
+export const postChannel = async (
+  req: Request<
+    Record<string, never>,
+    unknown,
+    { name?: string; description?: string; createdById?: string }
+  >,
+  res: Response,
+) => {
+  try {
+    const { name, description, createdById } = req.body;
 
-export const getPosts = (req: Request, res: Response) => {};
+    if (!name || !createdById) {
+      return res.status(400).json({
+        message: "name and createdById are required",
+      });
+    }
 
-export const postPosts = (req: Request, res: Response) => {};
+    const channel = await prisma.channel.create({
+      data: {
+        name,
+        description: description ?? null,
+        createdById,
+      },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        createdAt: true,
+        updatedAt: true,
+        createdBy: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+    });
+
+    return res.status(201).json({
+      channel: {
+        id: channel.id,
+        name: channel.name,
+        description: channel.description,
+        createdAt: channel.createdAt,
+        updatedAt: channel.updatedAt,
+        createdBy: channel.createdBy,
+        postCount: channel._count.posts,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2002") {
+        return res.status(409).json({
+          message: "Channel name already exists",
+        });
+      }
+
+      if (error.code === "P2003") {
+        return res.status(400).json({
+          message: "createdById does not reference a valid user",
+        });
+      }
+    }
+
+    console.error("Failed to post channel", error);
+    return res.status(500).json({
+      message: "Failed to post channel",
+    });
+  }
+};
+
+// gets a single channel by id
+export const getChannelById = async (
+  req: Request<{ channelId: string }>,
+  res: Response,
+) => {
+  try {
+    const channel = await prisma.channel.findUnique({
+      where: {
+        id: req.params.channelId,
+      },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        createdAt: true,
+        updatedAt: true,
+        createdBy: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+    });
+
+    if (!channel) {
+      return res.status(404).json({
+        message: "Channel not found",
+      });
+    }
+
+    return res.status(200).json({
+      channel: {
+        id: channel.id,
+        name: channel.name,
+        description: channel.description,
+        createdAt: channel.createdAt,
+        updatedAt: channel.updatedAt,
+        createdBy: channel.createdBy,
+        postCount: channel._count.posts,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to fetch channel", error);
+    return res.status(500).json({
+      message: "Failed to fetch channel",
+    });
+  }
+};
+
+//gets all posts for a channel
+export const getPosts = async (
+  req: Request<{ channelId: string }>,
+  res: Response,
+) => {
+  try {
+    const channel = await prisma.channel.findUnique({
+      where: {
+        id: req.params.channelId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!channel) {
+      return res.status(404).json({
+        message: "Channel not found",
+      });
+    }
+
+    const posts = await prisma.post.findMany({
+      where: {
+        channelId: req.params.channelId,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+        channelId: true,
+        title: true,
+        body: true,
+        createdAt: true,
+        updatedAt: true,
+        author: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            replies: true,
+          },
+        },
+      },
+    });
+
+    return res.status(200).json({
+      posts: posts.map((post) => ({
+        id: post.id,
+        channelId: post.channelId,
+        title: post.title,
+        body: post.body,
+        createdAt: post.createdAt,
+        updatedAt: post.updatedAt,
+        author: post.author,
+        replyCount: post._count.replies,
+      })),
+    });
+  } catch (error) {
+    console.error("Failed to fetch posts", error);
+    return res.status(500).json({
+      message: "Failed to fetch posts",
+    });
+  }
+};
+
+//posts a post to a channel
+export const postPosts = async (
+  req: Request<
+    { channelId: string },
+    unknown,
+    { authorId?: string; title?: string; body?: string }
+  >,
+  res: Response,
+) => {
+  try {
+    const { authorId, title, body } = req.body;
+
+    if (!authorId || !title || !body) {
+      return res.status(400).json({
+        message: "authorId, title, and body are required",
+      });
+    }
+
+    const channel = await prisma.channel.findUnique({
+      where: {
+        id: req.params.channelId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!channel) {
+      return res.status(404).json({
+        message: "Channel not found",
+      });
+    }
+
+    const post = await prisma.post.create({
+      data: {
+        channelId: req.params.channelId,
+        authorId,
+        title,
+        body,
+      },
+      select: {
+        id: true,
+        channelId: true,
+        title: true,
+        body: true,
+        createdAt: true,
+        updatedAt: true,
+        author: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            replies: true,
+          },
+        },
+      },
+    });
+
+    return res.status(201).json({
+      post: {
+        id: post.id,
+        channelId: post.channelId,
+        title: post.title,
+        body: post.body,
+        createdAt: post.createdAt,
+        updatedAt: post.updatedAt,
+        author: post.author,
+        replyCount: post._count.replies,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2003") {
+        return res.status(400).json({
+          message: "authorId does not reference a valid user",
+        });
+      }
+    }
+
+    console.error("Failed to create post", error);
+    return res.status(500).json({
+      message: "Failed to create post",
+    });
+  }
+};
+
+
+//deletes a channel
+export const deleteChannel = async (_req: Request, _res: Response) => {};
+
+//deletes a post
+export const deletePost = async (_req: Request, _res: Response) => {};

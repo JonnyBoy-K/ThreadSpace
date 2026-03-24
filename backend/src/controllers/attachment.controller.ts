@@ -1,7 +1,11 @@
 import { Request, Response } from "express";
+import { prisma } from "../lib/prisma";
 
-export const postAttachment = (req: Request, res: Response) => {};
+//post an attachment
+export const postAttachment = async (_req: Request, _res: Response) => {};
 
-export const postAttachmentToReply = (req: Request, res: Response) => {};
+// post an attachment to a reply
+export const postAttachmentToReply = async (_req: Request, _res: Response) => {};
 
-export const getAttachment = (req: Request, res: Response) => {};
+//get an attachment
+export const getAttachment = async (_req: Request, _res: Response) => {};

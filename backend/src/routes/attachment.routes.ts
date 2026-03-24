@@ -3,10 +3,10 @@ import {postAttachment, postAttachmentToReply, getAttachment} from "../controlle
 
 const attachmentRouter = Router();
 
-attachmentRouter.post("/[postId]/attachment", postAttachment);
+attachmentRouter.post("/:postId/attachment", postAttachment);
 
-attachmentRouter.post("/[replyId]/attachment", postAttachmentToReply);
+attachmentRouter.post("/:replyId/attachment", postAttachmentToReply);
 
-attachmentRouter.get("/[attachmentId]", getAttachment);
+attachmentRouter.get("/:attachmentId", getAttachment);
 
 export {attachmentRouter};

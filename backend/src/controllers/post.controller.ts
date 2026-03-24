@@ -1,7 +1,14 @@
 import { Request, Response } from "express";
+import { prisma } from "../lib/prisma";
 
-export const getPost = (req: Request, res: Response) => {};
+//gets a post by id
+export const getPost = async (_req: Request, _res: Response) => {};
 
-export const getReplies = (req: Request, res: Response) => {};
+//get all replies to a post or reply
+export const getReplies = async (_req: Request, _res: Response) => {};
 
-export const postReplies = (req: Request, res: Response) => {};
+//post a reply to a post or reply
+export const postReplies = async (_req: Request, _res: Response) => {};
+
+// delete a reply
+export const deleteReply = async (_req: Request, _res: Response) => {};
