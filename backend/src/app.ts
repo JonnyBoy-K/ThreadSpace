@@ -4,6 +4,9 @@ import cors from "cors";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { healthRouter } from "./routes/health.routes";
+import {channelRouter} from "./routes/channel.routes";
+import {postRouter} from "./routes/post.routes";
+import {attachmentRouter} from "./routes/attachment.routes"
 
 export const app = express();
 
@@ -23,6 +26,9 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/health", healthRouter);
+app.use("/api/channels", channelRouter)
+app.use("/api/posts", postRouter)
+app.use("/api/attachments")
 
 app.use(notFoundHandler);
 app.use(errorHandler);
