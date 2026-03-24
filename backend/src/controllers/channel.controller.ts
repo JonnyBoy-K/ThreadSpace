@@ -2,6 +2,11 @@ import { Prisma } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 
+const normalizeInput = (value?: string) => {
+  const trimmedValue = value?.trim();
+  return trimmedValue ? trimmedValue : null;
+};
+
 // gets all channels
 export const getChannels = async (_req: Request, res: Response) => {
   try {
@@ -59,18 +64,20 @@ export const postChannel = async (
   res: Response,
 ) => {
   try {
-    const { name, description, createdById } = req.body;
+    const name = normalizeInput(req.body.name);
+    const description = normalizeInput(req.body.description);
+    const createdById = normalizeInput(req.body.createdById);
 
     if (!name || !createdById) {
       return res.status(400).json({
-        message: "name and createdById are required",
+        message: "name and createdById are required and cannot be blank",
       });
     }
 
     const channel = await prisma.channel.create({
       data: {
         name,
-        description: description ?? null,
+        description,
         createdById,
       },
       select: {
@@ -263,11 +270,13 @@ export const postPosts = async (
   res: Response,
 ) => {
   try {
-    const { authorId, title, body } = req.body;
+    const authorId = normalizeInput(req.body.authorId);
+    const title = normalizeInput(req.body.title);
+    const body = normalizeInput(req.body.body);
 
     if (!authorId || !title || !body) {
       return res.status(400).json({
-        message: "authorId, title, and body are required",
+        message: "authorId, title, and body are required and cannot be blank",
       });
     }
 
