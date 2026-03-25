@@ -28,8 +28,7 @@ app.get("/", (_req, res) => {
 app.use("/health", healthRouter);
 app.use("/api/channels", channelRouter)
 app.use("/api/posts", postRouter)
-app.use("/api/attachments")
+app.use("/api/attachments", attachmentRouter)
 
 app.use(notFoundHandler);
 app.use(errorHandler);
-
