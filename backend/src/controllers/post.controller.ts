@@ -1,14 +1,249 @@
+import { Prisma } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 
+const normalizeInput = (value?: string) => {
+  const trimmedValue = value?.trim();
+  return trimmedValue ? trimmedValue : null;
+};
+
 //gets a post by id
-export const getPost = async (_req: Request, _res: Response) => {};
+export const getPost = async (
+  req: Request<{ postId: string }>,
+  res: Response,
+) => {
+  try {
+    const post = await prisma.post.findUnique({
+      where: {
+        id: req.params.postId,
+      },
+      select: {
+        id: true,
+        channelId: true,
+        title: true,
+        body: true,
+        createdAt: true,
+        updatedAt: true,
+        author: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            replies: true,
+          },
+        },
+      },
+    });
+
+    if (!post) {
+      return res.status(404).json({
+        message: "Post not found",
+      });
+    }
+
+    return res.status(200).json({
+      post: {
+        id: post.id,
+        channelId: post.channelId,
+        title: post.title,
+        body: post.body,
+        createdAt: post.createdAt,
+        updatedAt: post.updatedAt,
+        author: post.author,
+        replyCount: post._count.replies,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to fetch post", error);
+    return res.status(500).json({
+      message: "Failed to fetch post",
+    });
+  }
+};
 
 //get all replies to a post or reply
-export const getReplies = async (_req: Request, _res: Response) => {};
+export const getReplies = async (
+  req: Request<{ postId: string }>,
+  res: Response,
+) => {
+  try {
+    const post = await prisma.post.findUnique({
+      where: {
+        id: req.params.postId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!post) {
+      return res.status(404).json({
+        message: "Post not found",
+      });
+    }
+
+    const replies = await prisma.reply.findMany({
+      where: {
+        postId: req.params.postId,
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+      select: {
+        id: true,
+        postId: true,
+        parentReplyId: true,
+        body: true,
+        createdAt: true,
+        updatedAt: true,
+        author: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            childReplies: true,
+          },
+        },
+      },
+    });
+
+    return res.status(200).json({
+      replies: replies.map((reply) => ({
+        id: reply.id,
+        postId: reply.postId,
+        parentReplyId: reply.parentReplyId,
+        body: reply.body,
+        createdAt: reply.createdAt,
+        updatedAt: reply.updatedAt,
+        author: reply.author,
+        childReplyCount: reply._count.childReplies,
+      })),
+    });
+  } catch (error) {
+    console.error("Failed to fetch replies", error);
+    return res.status(500).json({
+      message: "Failed to fetch replies",
+    });
+  }
+};
 
 //post a reply to a post or reply
-export const postReplies = async (_req: Request, _res: Response) => {};
+export const postReplies = async (
+  req: Request<
+    { postId: string },
+    unknown,
+    { authorId?: string; body?: string; parentReplyId?: string }
+  >,
+  res: Response,
+) => {
+  try {
+    const authorId = normalizeInput(req.body.authorId);
+    const body = normalizeInput(req.body.body);
+    const parentReplyId = normalizeInput(req.body.parentReplyId);
+
+    if (!authorId || !body) {
+      return res.status(400).json({
+        message: "authorId and body are required and cannot be blank",
+      });
+    }
+
+    const post = await prisma.post.findUnique({
+      where: {
+        id: req.params.postId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!post) {
+      return res.status(404).json({
+        message: "Post not found",
+      });
+    }
+
+    if (parentReplyId) {
+      const parentReply = await prisma.reply.findUnique({
+        where: {
+          id: parentReplyId,
+        },
+        select: {
+          id: true,
+          postId: true,
+        },
+      });
+
+      if (!parentReply || parentReply.postId !== req.params.postId) {
+        return res.status(400).json({
+          message: "parentReplyId must reference a reply on this post",
+        });
+      }
+    }
+
+    const reply = await prisma.reply.create({
+      data: {
+        postId: req.params.postId,
+        parentReplyId,
+        authorId,
+        body,
+      },
+      select: {
+        id: true,
+        postId: true,
+        parentReplyId: true,
+        body: true,
+        createdAt: true,
+        updatedAt: true,
+        author: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            childReplies: true,
+          },
+        },
+      },
+    });
+
+    return res.status(201).json({
+      reply: {
+        id: reply.id,
+        postId: reply.postId,
+        parentReplyId: reply.parentReplyId,
+        body: reply.body,
+        createdAt: reply.createdAt,
+        updatedAt: reply.updatedAt,
+        author: reply.author,
+        childReplyCount: reply._count.childReplies,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2003") {
+        return res.status(400).json({
+          message: "authorId does not reference a valid user",
+        });
+      }
+    }
+
+    console.error("Failed to post reply", error);
+    return res.status(500).json({
+      message: "Failed to post reply",
+    });
+  }
+};
 
 // delete a reply
-export const deleteReply = async (_req: Request, _res: Response) => {};
+export const deleteReply = async (_req: Request<{postId: string}>, _res: Response) => {};
