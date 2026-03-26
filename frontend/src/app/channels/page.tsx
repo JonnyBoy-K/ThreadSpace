@@ -48,6 +48,7 @@ const formatCreatedAt = (value: string) =>
 
 const mockCreatedById = "seed-user-admin";
 const modalAnimationDurationMs = 200;
+const isLoggedIn = false;
 
 export default function ChannelsPage() {
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -204,14 +205,16 @@ export default function ChannelsPage() {
           >
             Channels
           </h1>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-lg font-medium text-white transition-colors hover:bg-emerald-700"
-          >
-            <span>Create</span>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-          </button>
+          {isLoggedIn ? (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-lg font-medium text-white transition-colors hover:bg-emerald-700"
+            >
+              <span>Create</span>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
 
         <div className="mt-4 rounded-3xl border border-slate-200 bg-white/85 p-6 shadow-lg shadow-slate-200/60 backdrop-blur sm:p-8">

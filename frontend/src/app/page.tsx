@@ -48,7 +48,7 @@ export default function Home() {
             <h2 className="text-lg font-semibold text-slate-900">Get Started</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               Begin by exploring existing channels to see what conversations are
-              already happening. When you are ready, create a channel, start a post,
+              already happening. When you are ready, log in or create an account to create a channel, start a post,
               and build out the discussion with replies and supporting images.
             </p>
           </Link>
