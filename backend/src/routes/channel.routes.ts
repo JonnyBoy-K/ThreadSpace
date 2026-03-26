@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { deleteChannel, deletePost, getChannelById, getChannels, getPosts, postChannel, postPosts } from "../controllers/channel.controller";
+import { deleteChannel, deletePost, getChannelById, getChannelByName, getChannels, getPosts, postChannel, postPosts } from "../controllers/channel.controller";
 import { postingRateLimit } from "../middleware/rate-limit";
 
 const channelRouter = Router();
@@ -7,6 +7,8 @@ const channelRouter = Router();
 channelRouter.get("/", getChannels);
 
 channelRouter.post("/", postingRateLimit, postChannel);
+
+channelRouter.get("/by-name/:channelName", getChannelByName);
 
 channelRouter.get("/:channelId", getChannelById);
 

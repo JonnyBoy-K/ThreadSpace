@@ -65,6 +65,30 @@ async function main() {
       description: "Frontend and backend TypeScript help.",
       createdById: "seed-user-admin",
     },
+    {
+      id: "seed-channel-design",
+      name: "design",
+      description: "UI ideas, layout feedback, and visual polish discussions.",
+      createdById: "seed-user-alice",
+    },
+    {
+      id: "seed-channel-debugging",
+      name: "debugging",
+      description: "A place to work through bugs, stack traces, and strange edge cases.",
+      createdById: "seed-user-bob",
+    },
+    {
+      id: "seed-channel-announcements",
+      name: "announcements",
+      description: "Important updates, milestones, and project-wide notices.",
+      createdById: "seed-user-admin",
+    },
+    {
+      id: "seed-channel-resources",
+      name: "resources",
+      description: null,
+      createdById: "seed-user-alice",
+    },
   ];
 
   for (const channel of channels) {

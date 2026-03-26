@@ -21,7 +21,7 @@ export default function NavBar() {
         <div className="flex min-w-0 items-center gap-4 md:gap-6">
           <Link
             href="/"
-            className={`${appNameFont.className} text-[2.55rem] font-semibold tracking-[-0.03em] text-[#6d28d9] subpixel-antialiased transition-colors hover:text-[#5b21b6]`}
+            className={`${appNameFont.className} text-[2.55rem] font-semibold tracking-[-0.03em] text-[#6f00ff] subpixel-antialiased transition-colors hover:text-[#5a00d1]`}
           >
             ThreadSpace
           </Link>

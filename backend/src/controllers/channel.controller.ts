@@ -190,6 +190,62 @@ export const getChannelById = async (
   }
 };
 
+// gets a single channel by unique name
+export const getChannelByName = async (
+  req: Request<{ channelName: string }>,
+  res: Response,
+) => {
+  try {
+    const channel = await prisma.channel.findUnique({
+      where: {
+        name: req.params.channelName,
+      },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        createdAt: true,
+        updatedAt: true,
+        createdBy: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+        _count: {
+          select: {
+            posts: true,
+          },
+        },
+      },
+    });
+
+    if (!channel) {
+      return res.status(404).json({
+        message: "Channel not found",
+      });
+    }
+
+    return res.status(200).json({
+      channel: {
+        id: channel.id,
+        name: channel.name,
+        description: channel.description,
+        createdAt: channel.createdAt,
+        updatedAt: channel.updatedAt,
+        createdBy: channel.createdBy,
+        postCount: channel._count.posts,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to fetch channel by name", error);
+    return res.status(500).json({
+      message: "Failed to fetch channel",
+    });
+  }
+};
+
 //gets all posts for a channel
 export const getPosts = async (
   req: Request<{ channelId: string }>,
