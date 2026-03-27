@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../src/lib/auth";
 import SignInModal from "./signInModal";
 import SignUpModal from "./signUpModal";
@@ -15,7 +15,10 @@ const appNameFont = Plus_Jakarta_Sans({
 
 export default function NavBar() {
   const { currentUser, isLoggedIn, signIn, signOut, signUp } = useAuth();
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
+  const menuAnimationDurationMs = 200;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMenuMounted, setIsMenuMounted] = useState(false);
   const [isSignInMounted, setIsSignInMounted] = useState(false);
   const [isSignInOpen, setIsSignInOpen] = useState(false);
   const [isSignUpMounted, setIsSignUpMounted] = useState(false);
@@ -28,6 +31,22 @@ export default function NavBar() {
   const [isSigningUp, setIsSigningUp] = useState(false);
 
   const modalAnimationDurationMs = 200;
+
+  const openMenu = () => {
+    setIsMenuMounted(true);
+
+    window.requestAnimationFrame(() => {
+      setIsMenuOpen(true);
+    });
+  };
+
+  const closeMenu = () => {
+    setIsMenuOpen(false);
+
+    window.setTimeout(() => {
+      setIsMenuMounted(false);
+    }, menuAnimationDurationMs);
+  };
 
   const openSignInModal = () => {
     setSignInError(null);
@@ -117,6 +136,36 @@ export default function NavBar() {
     }
   };
 
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target as Node)
+      ) {
+        closeMenu();
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      return;
+    }
+
+    setIsMenuOpen(false);
+    setIsMenuMounted(false);
+  }, [isLoggedIn]);
+
   return (
     <>
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
@@ -154,12 +203,19 @@ export default function NavBar() {
           </div>
 
           {isLoggedIn ? (
-            <div className="relative">
+            <div ref={accountMenuRef} className="relative">
               <button
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={isMenuOpen}
-                onClick={() => setIsMenuOpen((open) => !open)}
+                onClick={() => {
+                  if (isMenuOpen) {
+                    closeMenu();
+                    return;
+                  }
+
+                  openMenu();
+                }}
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:bg-slate-100"
               >
                 <svg
@@ -172,8 +228,14 @@ export default function NavBar() {
                 <span className="sr-only">Open account menu</span>
               </button>
 
-              {isMenuOpen ? (
-                <div className="absolute right-0 top-14 w-48 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+              {isMenuMounted ? (
+                <div
+                  className={`absolute right-0 top-14 w-48 rounded-xl border border-slate-200 bg-white p-3 shadow-lg transition-all duration-200 ${
+                    isMenuOpen
+                      ? "translate-y-0 opacity-100"
+                      : "pointer-events-none -translate-y-2 opacity-0"
+                  }`}
+                >
                   <p className="border-b border-slate-100 pb-3 text-sm font-semibold text-slate-900">
                     {currentUser?.displayName}
                   </p>
