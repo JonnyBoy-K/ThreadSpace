@@ -118,6 +118,27 @@ async function main() {
       title: "Docker compose startup issue",
       body: "The database starts, but I need to verify how the backend should wait for it.",
     },
+    {
+      id: "seed-post-announcement-demo",
+      channelId: "seed-channel-announcements",
+      authorId: "seed-user-admin",
+      title: "Demo milestone is ready for review",
+      body: "The latest frontend and backend work is now connected end to end. Please use the announcements channel for high-level status updates before the next checkpoint.",
+    },
+    {
+      id: "seed-post-announcement-freeze",
+      channelId: "seed-channel-announcements",
+      authorId: "seed-user-admin",
+      title: "Feature freeze starts Friday at 18:00",
+      body: "After feature freeze begins, focus should shift from adding scope to testing, bug fixes, and polishing the core discussion flow.",
+    },
+    {
+      id: "seed-post-announcement-feedback",
+      channelId: "seed-channel-announcements",
+      authorId: "seed-user-alice",
+      title: "UI feedback roundup",
+      body: "We have enough structure in place to start collecting feedback on navigation, channel browsing, and post readability. Add any interface notes here so we can track them in one place.",
+    },
   ];
 
   for (const post of posts) {

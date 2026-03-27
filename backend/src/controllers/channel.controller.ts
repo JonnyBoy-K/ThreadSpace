@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { AttachmentTargetType, Prisma } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 
@@ -296,6 +296,45 @@ export const getPosts = async (
       },
     });
 
+    const postIds = posts.map((post) => post.id);
+
+    const attachments =
+      postIds.length > 0
+        ? await prisma.attachment.findMany({
+            where: {
+              targetType: AttachmentTargetType.POST,
+              targetId: {
+                in: postIds,
+              },
+            },
+            select: {
+              id: true,
+              targetId: true,
+              mimeType: true,
+              originalFilename: true,
+            },
+          })
+        : [];
+
+    const attachmentsByPostId = new Map<
+      string,
+      Array<{
+        id: string;
+        mimeType: string;
+        originalFilename: string;
+      }>
+    >();
+
+    for (const attachment of attachments) {
+      const groupedAttachments = attachmentsByPostId.get(attachment.targetId) ?? [];
+      groupedAttachments.push({
+        id: attachment.id,
+        mimeType: attachment.mimeType,
+        originalFilename: attachment.originalFilename,
+      });
+      attachmentsByPostId.set(attachment.targetId, groupedAttachments);
+    }
+
     return res.status(200).json({
       posts: posts.map((post) => ({
         id: post.id,
@@ -306,6 +345,7 @@ export const getPosts = async (
         updatedAt: post.updatedAt,
         author: post.author,
         replyCount: post._count.replies,
+        attachments: attachmentsByPostId.get(post.id) ?? [],
       })),
     });
   } catch (error) {

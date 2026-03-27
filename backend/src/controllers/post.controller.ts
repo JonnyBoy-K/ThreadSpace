@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { AttachmentTargetType, Prisma } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 
@@ -39,6 +39,18 @@ export const getPost = async (
       },
     });
 
+    const attachments = await prisma.attachment.findMany({
+      where: {
+        targetType: AttachmentTargetType.POST,
+        targetId: req.params.postId,
+      },
+      select: {
+        id: true,
+        mimeType: true,
+        originalFilename: true,
+      },
+    });
+
     if (!post) {
       return res.status(404).json({
         message: "Post not found",
@@ -55,6 +67,7 @@ export const getPost = async (
         updatedAt: post.updatedAt,
         author: post.author,
         replyCount: post._count.replies,
+        attachments,
       },
     });
   } catch (error) {
@@ -115,6 +128,45 @@ export const getReplies = async (
       },
     });
 
+    const replyIds = replies.map((reply) => reply.id);
+
+    const attachments =
+      replyIds.length > 0
+        ? await prisma.attachment.findMany({
+            where: {
+              targetType: AttachmentTargetType.REPLY,
+              targetId: {
+                in: replyIds,
+              },
+            },
+            select: {
+              id: true,
+              targetId: true,
+              mimeType: true,
+              originalFilename: true,
+            },
+          })
+        : [];
+
+    const attachmentsByReplyId = new Map<
+      string,
+      Array<{
+        id: string;
+        mimeType: string;
+        originalFilename: string;
+      }>
+    >();
+
+    for (const attachment of attachments) {
+      const groupedAttachments = attachmentsByReplyId.get(attachment.targetId) ?? [];
+      groupedAttachments.push({
+        id: attachment.id,
+        mimeType: attachment.mimeType,
+        originalFilename: attachment.originalFilename,
+      });
+      attachmentsByReplyId.set(attachment.targetId, groupedAttachments);
+    }
+
     return res.status(200).json({
       replies: replies.map((reply) => ({
         id: reply.id,
@@ -125,6 +177,7 @@ export const getReplies = async (
         updatedAt: reply.updatedAt,
         author: reply.author,
         childReplyCount: reply._count.childReplies,
+        attachments: attachmentsByReplyId.get(reply.id) ?? [],
       })),
     });
   } catch (error) {
