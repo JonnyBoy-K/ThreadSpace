@@ -1,4 +1,5 @@
 import "dotenv/config";
+import argon2 from "argon2";
 import {
   AttachmentTargetType,
   PrismaClient,
@@ -9,26 +10,32 @@ import {
 const prisma = new PrismaClient();
 
 async function main() {
+  const seedPasswords = {
+    admin: "admin123",
+    alice: "alice123",
+    bob: "bob123",
+  };
+
   const users = [
     {
       id: "seed-user-admin",
       username: "admin",
       displayName: "Admin User",
-      passwordHash: "seed-hash-admin",
+      passwordHash: await argon2.hash(seedPasswords.admin),
       role: UserRole.ADMIN,
     },
     {
       id: "seed-user-alice",
       username: "alice",
       displayName: "Alice",
-      passwordHash: "seed-hash-alice",
+      passwordHash: await argon2.hash(seedPasswords.alice),
       role: UserRole.MEMBER,
     },
     {
       id: "seed-user-bob",
       username: "bob",
       displayName: "Bob",
-      passwordHash: "seed-hash-bob",
+      passwordHash: await argon2.hash(seedPasswords.bob),
       role: UserRole.MEMBER,
     },
   ];

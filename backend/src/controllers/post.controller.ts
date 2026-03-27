@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { AttachmentTargetType, Prisma } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
@@ -5,6 +7,20 @@ import { prisma } from "../lib/prisma";
 const normalizeInput = (value?: string) => {
   const trimmedValue = value?.trim();
   return trimmedValue ? trimmedValue : null;
+};
+
+const removeAttachmentFiles = async (
+  attachments: Array<{ storagePath: string }>,
+) => {
+  await Promise.all(
+    attachments.map(async (attachment) => {
+      try {
+        await fs.unlink(path.resolve(process.cwd(), attachment.storagePath));
+      } catch {
+        // Best effort cleanup for deleted attachments.
+      }
+    }),
+  );
 };
 
 //gets a post by id
@@ -202,9 +218,9 @@ export const postReplies = async (
     const body = normalizeInput(req.body.body);
     const parentReplyId = normalizeInput(req.body.parentReplyId);
 
-    if (!authorId || !body) {
+    if (!authorId) {
       return res.status(400).json({
-        message: "authorId and body are required and cannot be blank",
+        message: "authorId is required and cannot be blank",
       });
     }
 
@@ -246,7 +262,7 @@ export const postReplies = async (
         postId: req.params.postId,
         parentReplyId,
         authorId,
-        body,
+        body: body ?? "",
       },
       select: {
         id: true,
@@ -299,4 +315,94 @@ export const postReplies = async (
 };
 
 // delete a reply
-export const deleteReply = async (_req: Request<{postId: string}>, _res: Response) => {};
+export const deleteReply = async (
+  req: Request<{ postId: string; replyId: string }>,
+  res: Response,
+) => {
+  try {
+    const reply = await prisma.reply.findFirst({
+      where: {
+        id: req.params.replyId,
+        postId: req.params.postId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!reply) {
+      return res.status(404).json({
+        message: "Reply not found",
+      });
+    }
+
+    const repliesOnPost = await prisma.reply.findMany({
+      where: {
+        postId: req.params.postId,
+      },
+      select: {
+        id: true,
+        parentReplyId: true,
+      },
+    });
+
+    const replyIdsToDelete = new Set<string>();
+    const stack = [req.params.replyId];
+
+    while (stack.length > 0) {
+      const currentReplyId = stack.pop();
+
+      if (!currentReplyId || replyIdsToDelete.has(currentReplyId)) {
+        continue;
+      }
+
+      replyIdsToDelete.add(currentReplyId);
+
+      for (const candidate of repliesOnPost) {
+        if (candidate.parentReplyId === currentReplyId) {
+          stack.push(candidate.id);
+        }
+      }
+    }
+
+    const attachments = await prisma.attachment.findMany({
+      where: {
+        targetType: AttachmentTargetType.REPLY,
+        targetId: {
+          in: Array.from(replyIdsToDelete),
+        },
+      },
+      select: {
+        id: true,
+        storagePath: true,
+      },
+    });
+
+    await removeAttachmentFiles(attachments);
+
+    if (attachments.length) {
+      await prisma.attachment.deleteMany({
+        where: {
+          id: {
+            in: attachments.map((attachment) => attachment.id),
+          },
+        },
+      });
+    }
+
+    await prisma.reply.delete({
+      where: {
+        id: req.params.replyId,
+      },
+    });
+
+    return res.status(200).json({
+      message: "Reply deleted",
+    });
+  } catch (error) {
+    console.error("Failed to delete reply", error);
+    return res.status(500).json({
+      message: "Failed to delete reply",
+    });
+  }
+};

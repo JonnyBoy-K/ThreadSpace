@@ -1,11 +1,13 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { use, useEffect, useState } from "react";
 import { getApiUrl } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import CreatePostModal from "../../../../components/createPostModal";
+import DeleteConfirmModal from "../../../../components/deleteConfirmModal";
 
 type ChannelDetailPageProps = {
   params: Promise<{
@@ -74,14 +76,13 @@ const formatDateTime = (value: string) =>
     hour12: false,
   }).format(new Date(value));
 
-const mockAuthorId = "seed-user-admin";
 const modalAnimationDurationMs = 200;
-// Restore this to real auth state once login/session handling is implemented.
-const isLoggedIn = false;
 
 export default function ChannelDetailPage({
   params,
 }: ChannelDetailPageProps) {
+  const { currentUser, isLoggedIn } = useAuth();
+  const isAdmin = currentUser?.role === "ADMIN";
   const { channelName } = use(params);
   const [channel, setChannel] = useState<Channel | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -93,6 +94,9 @@ export default function ChannelDetailPage({
   const [createErrorMessage, setCreateErrorMessage] = useState<string | null>(
     null,
   );
+  const [isDeleteModalMounted, setIsDeleteModalMounted] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -196,6 +200,24 @@ export default function ChannelDetailPage({
     }, modalAnimationDurationMs);
   };
 
+  const openDeleteModal = (postId: string) => {
+    setSelectedPostId(postId);
+    setIsDeleteModalMounted(true);
+
+    window.requestAnimationFrame(() => {
+      setIsDeleteModalOpen(true);
+    });
+  };
+
+  const closeDeleteModal = () => {
+    setIsDeleteModalOpen(false);
+
+    window.setTimeout(() => {
+      setIsDeleteModalMounted(false);
+      setSelectedPostId(null);
+    }, modalAnimationDurationMs);
+  };
+
   const handleCreatePost = async (values: {
     title: string;
     body: string;
@@ -218,7 +240,7 @@ export default function ChannelDetailPage({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            authorId: mockAuthorId,
+            authorId: currentUser?.id,
             title: values.title,
             body: values.body,
           }),
@@ -294,6 +316,39 @@ export default function ChannelDetailPage({
     }
   };
 
+  const handleDeletePost = async () => {
+    if (!channel || !selectedPostId) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        getApiUrl(`/api/channels/${channel.id}/${selectedPostId}`),
+        {
+          method: "DELETE",
+        },
+      );
+
+      const responseBody = (await response.json()) as ApiErrorResponse;
+
+      if (!response.ok) {
+        throw new Error(responseBody.message || "Unable to delete post right now.");
+      }
+
+      setPosts((currentPosts) =>
+        currentPosts.filter((post) => post.id !== selectedPostId),
+      );
+      closeDeleteModal();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete post right now.",
+      );
+      closeDeleteModal();
+    }
+  };
+
   return (
     <>
       <main className="mx-auto min-h-screen w-full max-w-5xl bg-white px-6 py-8 shadow-sm sm:px-8">
@@ -356,8 +411,22 @@ export default function ChannelDetailPage({
                     <Link
                       key={post.id}
                       href={`/channels/${encodeURIComponent(channel.name)}/posts/${post.id}`}
-                      className="block rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 transition-colors hover:bg-slate-100"
+                      className="relative block rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 transition-colors hover:bg-slate-100"
                     >
+                      {isAdmin ? (
+                        <button
+                          type="button"
+                          aria-label={`Delete post ${post.title}`}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            openDeleteModal(post.id);
+                          }}
+                          className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : null}
                       <h2 className="text-xl font-semibold text-slate-950">
                         {post.title}
                       </h2>
@@ -394,6 +463,15 @@ export default function ChannelDetailPage({
           submitError={createErrorMessage}
           onClose={closeCreateModal}
           onSubmit={handleCreatePost}
+        />
+      ) : null}
+
+      {isDeleteModalMounted ? (
+        <DeleteConfirmModal
+          isOpen={isDeleteModalOpen}
+          itemType="post"
+          onCancel={closeDeleteModal}
+          onConfirm={handleDeletePost}
         />
       ) : null}
     </>

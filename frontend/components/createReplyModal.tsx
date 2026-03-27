@@ -94,8 +94,8 @@ export default function CreateReplyModal({
 
     const trimmedBody = body.trim();
 
-    if (!trimmedBody) {
-      setValidationError("Reply body required");
+    if (!trimmedBody && !image) {
+      setValidationError("Reply needs a body or an image");
       return;
     }
 

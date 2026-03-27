@@ -104,8 +104,8 @@ export default function CreatePostModal({
       return;
     }
 
-    if (!trimmedBody) {
-      setValidationError("Post body required");
+    if (!trimmedBody && !image) {
+      setValidationError("Post needs a body or an image");
       return;
     }
 

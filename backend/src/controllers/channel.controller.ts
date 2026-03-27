@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { AttachmentTargetType, Prisma } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
@@ -5,6 +7,20 @@ import { prisma } from "../lib/prisma";
 const normalizeInput = (value?: string) => {
   const trimmedValue = value?.trim();
   return trimmedValue ? trimmedValue : null;
+};
+
+const removeAttachmentFiles = async (
+  attachments: Array<{ storagePath: string }>,
+) => {
+  await Promise.all(
+    attachments.map(async (attachment) => {
+      try {
+        await fs.unlink(path.resolve(process.cwd(), attachment.storagePath));
+      } catch {
+        // Best effort cleanup for deleted attachments.
+      }
+    }),
+  );
 };
 
 // gets all channels
@@ -370,9 +386,9 @@ export const postPosts = async (
     const title = normalizeInput(req.body.title);
     const body = normalizeInput(req.body.body);
 
-    if (!authorId || !title || !body) {
+    if (!authorId || !title) {
       return res.status(400).json({
-        message: "authorId, title, and body are required and cannot be blank",
+        message: "authorId and title are required and cannot be blank",
       });
     }
 
@@ -396,7 +412,7 @@ export const postPosts = async (
         channelId: req.params.channelId,
         authorId,
         title,
-        body,
+        body: body ?? "",
       },
       select: {
         id: true,
@@ -450,7 +466,184 @@ export const postPosts = async (
 
 
 //deletes a channel
-export const deleteChannel = async (_req: Request, _res: Response) => {};
+export const deleteChannel = async (
+  req: Request<{ channelId: string }>,
+  res: Response,
+) => {
+  try {
+    const channel = await prisma.channel.findUnique({
+      where: {
+        id: req.params.channelId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!channel) {
+      return res.status(404).json({
+        message: "Channel not found",
+      });
+    }
+
+    const posts = await prisma.post.findMany({
+      where: {
+        channelId: req.params.channelId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    const postIds = posts.map((post) => post.id);
+
+    const replies =
+      postIds.length > 0
+        ? await prisma.reply.findMany({
+            where: {
+              postId: {
+                in: postIds,
+              },
+            },
+            select: {
+              id: true,
+            },
+          })
+        : [];
+
+    const replyIds = replies.map((reply) => reply.id);
+
+    const attachments = await prisma.attachment.findMany({
+      where: {
+        OR: [
+          {
+            targetType: AttachmentTargetType.POST,
+            targetId: {
+              in: postIds.length ? postIds : ["__none__"],
+            },
+          },
+          {
+            targetType: AttachmentTargetType.REPLY,
+            targetId: {
+              in: replyIds.length ? replyIds : ["__none__"],
+            },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        storagePath: true,
+      },
+    });
+
+    await removeAttachmentFiles(attachments);
+
+    if (attachments.length) {
+      await prisma.attachment.deleteMany({
+        where: {
+          id: {
+            in: attachments.map((attachment) => attachment.id),
+          },
+        },
+      });
+    }
+
+    await prisma.channel.delete({
+      where: {
+        id: req.params.channelId,
+      },
+    });
+
+    return res.status(200).json({
+      message: "Channel deleted",
+    });
+  } catch (error) {
+    console.error("Failed to delete channel", error);
+    return res.status(500).json({
+      message: "Failed to delete channel",
+    });
+  }
+};
 
 //deletes a post
-export const deletePost = async (_req: Request, _res: Response) => {};
+export const deletePost = async (
+  req: Request<{ channelId: string; postId: string }>,
+  res: Response,
+) => {
+  try {
+    const post = await prisma.post.findFirst({
+      where: {
+        id: req.params.postId,
+        channelId: req.params.channelId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!post) {
+      return res.status(404).json({
+        message: "Post not found",
+      });
+    }
+
+    const replies = await prisma.reply.findMany({
+      where: {
+        postId: req.params.postId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    const replyIds = replies.map((reply) => reply.id);
+
+    const attachments = await prisma.attachment.findMany({
+      where: {
+        OR: [
+          {
+            targetType: AttachmentTargetType.POST,
+            targetId: req.params.postId,
+          },
+          {
+            targetType: AttachmentTargetType.REPLY,
+            targetId: {
+              in: replyIds.length ? replyIds : ["__none__"],
+            },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        storagePath: true,
+      },
+    });
+
+    await removeAttachmentFiles(attachments);
+
+    if (attachments.length) {
+      await prisma.attachment.deleteMany({
+        where: {
+          id: {
+            in: attachments.map((attachment) => attachment.id),
+          },
+        },
+      });
+    }
+
+    await prisma.post.delete({
+      where: {
+        id: req.params.postId,
+      },
+    });
+
+    return res.status(200).json({
+      message: "Post deleted",
+    });
+  } catch (error) {
+    console.error("Failed to delete post", error);
+    return res.status(500).json({
+      message: "Failed to delete post",
+    });
+  }
+};

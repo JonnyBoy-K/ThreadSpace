@@ -1,11 +1,13 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
 import { getApiUrl } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import CreateChannelModal from "../../../components/createChannelModal";
+import DeleteConfirmModal from "../../../components/deleteConfirmModal";
 
 type Channel = {
   id: string;
@@ -46,11 +48,11 @@ const formatCreatedAt = (value: string) =>
     hour12: false,
   }).format(new Date(value));
 
-const mockCreatedById = "seed-user-admin";
 const modalAnimationDurationMs = 200;
-const isLoggedIn = false;
 
 export default function ChannelsPage() {
+  const { currentUser, isLoggedIn } = useAuth();
+  const isAdmin = currentUser?.role === "ADMIN";
   const [channels, setChannels] = useState<Channel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -60,6 +62,9 @@ export default function ChannelsPage() {
   const [createErrorMessage, setCreateErrorMessage] = useState<string | null>(
     null,
   );
+  const [isDeleteModalMounted, setIsDeleteModalMounted] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -141,6 +146,24 @@ export default function ChannelsPage() {
     }, modalAnimationDurationMs);
   };
 
+  const openDeleteModal = (channelId: string) => {
+    setSelectedChannelId(channelId);
+    setIsDeleteModalMounted(true);
+
+    window.requestAnimationFrame(() => {
+      setIsDeleteModalOpen(true);
+    });
+  };
+
+  const closeDeleteModal = () => {
+    setIsDeleteModalOpen(false);
+
+    window.setTimeout(() => {
+      setIsDeleteModalMounted(false);
+      setSelectedChannelId(null);
+    }, modalAnimationDurationMs);
+  };
+
   const handleCreateChannel = async (values: {
     name: string;
     description: string | null;
@@ -157,7 +180,7 @@ export default function ChannelsPage() {
         body: JSON.stringify({
           name: values.name,
           description: values.description,
-          createdById: mockCreatedById,
+          createdById: currentUser?.id,
         }),
       });
 
@@ -193,6 +216,39 @@ export default function ChannelsPage() {
       );
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleDeleteChannel = async () => {
+    if (!selectedChannelId) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        getApiUrl(`/api/channels/${selectedChannelId}`),
+        {
+          method: "DELETE",
+        },
+      );
+
+      const responseBody = (await response.json()) as ApiErrorResponse;
+
+      if (!response.ok) {
+        throw new Error(responseBody.message || "Unable to delete channel right now.");
+      }
+
+      setChannels((currentChannels) =>
+        currentChannels.filter((channel) => channel.id !== selectedChannelId),
+      );
+      closeDeleteModal();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete channel right now.",
+      );
+      closeDeleteModal();
     }
   };
 
@@ -242,8 +298,22 @@ export default function ChannelsPage() {
                 <Link
                   key={channel.id}
                   href={`/channels/${encodeURIComponent(channel.name)}`}
-                  className="block rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 transition-colors hover:bg-slate-100"
+                  className="relative block rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 transition-colors hover:bg-slate-100"
                 >
+                  {isAdmin ? (
+                    <button
+                      type="button"
+                      aria-label={`Delete channel ${channel.name}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        openDeleteModal(channel.id);
+                      }}
+                      className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
                   <h2 className="text-xl font-semibold text-slate-950">
                     {channel.name}
                   </h2>
@@ -274,6 +344,15 @@ export default function ChannelsPage() {
           submitError={createErrorMessage}
           onClose={closeCreateModal}
           onSubmit={handleCreateChannel}
+        />
+      ) : null}
+
+      {isDeleteModalMounted ? (
+        <DeleteConfirmModal
+          isOpen={isDeleteModalOpen}
+          itemType="channel"
+          onCancel={closeDeleteModal}
+          onConfirm={handleDeleteChannel}
         />
       ) : null}
     </>
