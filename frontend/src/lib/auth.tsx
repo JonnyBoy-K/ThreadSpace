@@ -3,7 +3,7 @@
 import {
   createContext,
   useContext,
-  useState,
+  useSyncExternalStore,
 } from "react";
 import { getApiUrl } from "./api";
 
@@ -40,37 +40,85 @@ type AuthContextValue = {
 };
 
 const authStorageKey = "threadspace-current-user";
+const authChangeEventName = "threadspace-auth-change";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+let cachedStoredUserRaw: string | null | undefined;
+let cachedStoredUser: AuthUser | null = null;
+
+const readStoredUser = (): AuthUser | null => {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const storedUser = window.localStorage.getItem(authStorageKey);
+
+  if (storedUser === cachedStoredUserRaw) {
+    return cachedStoredUser;
+  }
+
+  if (!storedUser) {
+    cachedStoredUserRaw = null;
+    cachedStoredUser = null;
+    return null;
+  }
+
+  try {
+    cachedStoredUserRaw = storedUser;
+    cachedStoredUser = JSON.parse(storedUser) as AuthUser;
+    return cachedStoredUser;
+  } catch {
+    window.localStorage.removeItem(authStorageKey);
+    cachedStoredUserRaw = null;
+    cachedStoredUser = null;
+    return null;
+  }
+};
+
+const subscribeToAuth = (onStoreChange: () => void) => {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === authStorageKey) {
+      onStoreChange();
+    }
+  };
+
+  const handleAuthChange = () => {
+    onStoreChange();
+  };
+
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener(authChangeEventName, handleAuthChange);
+
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(authChangeEventName, handleAuthChange);
+  };
+};
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
-    if (typeof window === "undefined") {
-      return null;
-    }
-
-    const storedUser = window.localStorage.getItem(authStorageKey);
-
-    if (!storedUser) {
-      return null;
-    }
-
-    try {
-      return JSON.parse(storedUser) as AuthUser;
-    } catch {
-      window.localStorage.removeItem(authStorageKey);
-      return null;
-    }
-  });
+  const currentUser = useSyncExternalStore(
+    subscribeToAuth,
+    readStoredUser,
+    () => null,
+  );
 
   const persistUser = (user: AuthUser | null) => {
-    setCurrentUser(user);
-
     if (user) {
-      window.localStorage.setItem(authStorageKey, JSON.stringify(user));
+      const serializedUser = JSON.stringify(user);
+      cachedStoredUserRaw = serializedUser;
+      cachedStoredUser = user;
+      window.localStorage.setItem(authStorageKey, serializedUser);
     } else {
+      cachedStoredUserRaw = null;
+      cachedStoredUser = null;
       window.localStorage.removeItem(authStorageKey);
     }
+
+    window.dispatchEvent(new Event(authChangeEventName));
   };
 
   const signIn = async (values: SignInValues) => {
