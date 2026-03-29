@@ -8,6 +8,7 @@ import { getApiUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import CreatePostModal from "./createPostModal";
 import DeleteConfirmModal from "./deleteConfirmModal";
+import VoteControls from "./voteControls";
 
 type ChannelDetailPageContentProps = {
   channelName: string;
@@ -41,6 +42,10 @@ type Post = {
     mimeType: string;
     originalFilename: string;
   }>;
+  vote: {
+    score: number;
+    currentUserVote: number;
+  };
 };
 
 type ChannelResponse = {
@@ -127,7 +132,11 @@ export default function ChannelDetailPageContent({
         }
 
         const postsResponse = await fetch(
-          getApiUrl(`/api/channels/${channelBody.channel.id}/posts`),
+          getApiUrl(
+            `/api/channels/${channelBody.channel.id}/posts${
+              currentUser?.id ? `?userId=${encodeURIComponent(currentUser.id)}` : ""
+            }`,
+          ),
           {
             cache: "no-store",
           },
@@ -173,7 +182,7 @@ export default function ChannelDetailPageContent({
     return () => {
       isMounted = false;
     };
-  }, [channelName]);
+  }, [channelName, currentUser?.id]);
 
   const openCreateModal = () => {
     setCreateErrorMessage(null);
@@ -263,6 +272,10 @@ export default function ChannelDetailPageContent({
       const newPost: Post = {
         ...postBody.post,
         attachments: [],
+        vote: {
+          score: 0,
+          currentUserVote: 0,
+        },
       };
 
       if (values.image) {
@@ -345,6 +358,54 @@ export default function ChannelDetailPageContent({
           : "Unable to delete post right now.",
       );
       closeDeleteModal();
+    }
+  };
+
+  const handleVotePost = async (postId: string, value: number) => {
+    if (!currentUser?.id) {
+      return;
+    }
+
+    try {
+      const response = await fetch(getApiUrl(`/api/posts/${postId}/vote`), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: currentUser.id,
+          value,
+        }),
+      });
+
+      const responseBody = (await response.json()) as
+        | { vote: { score: number; currentUserVote: number } }
+        | ApiErrorResponse;
+
+      if (!response.ok || !("vote" in responseBody)) {
+        throw new Error(
+          "message" in responseBody && responseBody.message
+            ? responseBody.message
+            : "Unable to update vote right now.",
+        );
+      }
+
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                vote: responseBody.vote,
+              }
+            : post,
+        ),
+      );
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to update vote right now.",
+      );
     }
   };
 
@@ -442,9 +503,17 @@ export default function ChannelDetailPageContent({
                           />
                         </div>
                       ) : null}
-                      <div className="mt-4 flex flex-col gap-1 text-sm text-slate-600">
-                        <p>Author: {post.author.displayName}</p>
-                        <p>Created: {formatDateTime(post.createdAt)}</p>
+                      <div className="mt-4 flex items-center justify-between gap-4 text-sm text-slate-600">
+                        <div className="flex flex-col gap-1">
+                          <p>Author: {post.author.displayName}</p>
+                          <p>Created: {formatDateTime(post.createdAt)}</p>
+                        </div>
+                        <VoteControls
+                          score={post.vote.score}
+                          currentUserVote={post.vote.currentUserVote}
+                          isLoggedIn={isLoggedIn}
+                          onVote={(value) => handleVotePost(post.id, value)}
+                        />
                       </div>
                     </Link>
                   );

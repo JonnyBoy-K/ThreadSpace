@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { AttachmentTargetType, Prisma } from "@prisma/client";
+import { AttachmentTargetType, Prisma, VoteTargetType } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 
@@ -264,10 +264,11 @@ export const getChannelByName = async (
 
 //gets all posts for a channel
 export const getPosts = async (
-  req: Request<{ channelId: string }>,
+  req: Request<{ channelId: string }, unknown, unknown, { userId?: string }>,
   res: Response,
 ) => {
   try {
+    const userId = normalizeInput(req.query.userId);
     const channel = await prisma.channel.findUnique({
       where: {
         id: req.params.channelId,
@@ -351,6 +352,37 @@ export const getPosts = async (
       attachmentsByPostId.set(attachment.targetId, groupedAttachments);
     }
 
+    const votes =
+      postIds.length > 0
+        ? await prisma.vote.findMany({
+            where: {
+              targetType: VoteTargetType.POST,
+              targetId: {
+                in: postIds,
+              },
+            },
+            select: {
+              targetId: true,
+              userId: true,
+              value: true,
+            },
+          })
+        : [];
+
+    const scoreByPostId = new Map<string, number>();
+    const currentUserVoteByPostId = new Map<string, number>();
+
+    for (const vote of votes) {
+      scoreByPostId.set(
+        vote.targetId,
+        (scoreByPostId.get(vote.targetId) ?? 0) + vote.value,
+      );
+
+      if (userId && vote.userId === userId) {
+        currentUserVoteByPostId.set(vote.targetId, vote.value);
+      }
+    }
+
     return res.status(200).json({
       posts: posts.map((post) => ({
         id: post.id,
@@ -362,6 +394,10 @@ export const getPosts = async (
         author: post.author,
         replyCount: post._count.replies,
         attachments: attachmentsByPostId.get(post.id) ?? [],
+        vote: {
+          score: scoreByPostId.get(post.id) ?? 0,
+          currentUserVote: currentUserVoteByPostId.get(post.id) ?? 0,
+        },
       })),
     });
   } catch (error) {
@@ -513,6 +549,25 @@ export const deleteChannel = async (
 
     const replyIds = replies.map((reply) => reply.id);
 
+    await prisma.vote.deleteMany({
+      where: {
+        OR: [
+          {
+            targetType: VoteTargetType.POST,
+            targetId: {
+              in: postIds.length ? postIds : ["__none__"],
+            },
+          },
+          {
+            targetType: VoteTargetType.REPLY,
+            targetId: {
+              in: replyIds.length ? replyIds : ["__none__"],
+            },
+          },
+        ],
+      },
+    });
+
     const attachments = await prisma.attachment.findMany({
       where: {
         OR: [
@@ -597,6 +652,23 @@ export const deletePost = async (
     });
 
     const replyIds = replies.map((reply) => reply.id);
+
+    await prisma.vote.deleteMany({
+      where: {
+        OR: [
+          {
+            targetType: VoteTargetType.POST,
+            targetId: req.params.postId,
+          },
+          {
+            targetType: VoteTargetType.REPLY,
+            targetId: {
+              in: replyIds.length ? replyIds : ["__none__"],
+            },
+          },
+        ],
+      },
+    });
 
     const attachments = await prisma.attachment.findMany({
       where: {

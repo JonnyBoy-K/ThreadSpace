@@ -4,11 +4,12 @@ import { ArrowLeft, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getApiUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import CreateReplyModal from "./createReplyModal";
 import DeleteConfirmModal from "./deleteConfirmModal";
+import VoteControls from "./voteControls";
 
 type PostDetailPageContentProps = {
   channelName: string;
@@ -31,6 +32,10 @@ type Post = {
     mimeType: string;
     originalFilename: string;
   }>;
+  vote: {
+    score: number;
+    currentUserVote: number;
+  };
 };
 
 type Reply = {
@@ -49,6 +54,10 @@ type Reply = {
     mimeType: string;
     originalFilename: string;
   }>;
+  vote: {
+    score: number;
+    currentUserVote: number;
+  };
 };
 
 type PostResponse = {
@@ -61,6 +70,10 @@ type RepliesResponse = {
 
 type ApiErrorResponse = {
   message?: string;
+};
+
+type ReplyNode = Reply & {
+  childReplies: ReplyNode[];
 };
 
 const headingFont = Plus_Jakarta_Sans({
@@ -79,6 +92,136 @@ const formatDateTime = (value: string) =>
   }).format(new Date(value));
 
 const modalAnimationDurationMs = 200;
+
+const buildReplyTree = (replies: Reply[]) => {
+  const sortedReplies = [...replies].sort(
+    (left, right) =>
+      new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime(),
+  );
+
+  const replyNodeMap = new Map<string, ReplyNode>();
+
+  for (const reply of sortedReplies) {
+    replyNodeMap.set(reply.id, {
+      ...reply,
+      childReplies: [],
+    });
+  }
+
+  const rootReplies: ReplyNode[] = [];
+
+  for (const reply of sortedReplies) {
+    const replyNode = replyNodeMap.get(reply.id);
+
+    if (!replyNode) {
+      continue;
+    }
+
+    if (reply.parentReplyId) {
+      const parentReplyNode = replyNodeMap.get(reply.parentReplyId);
+
+      if (parentReplyNode) {
+        parentReplyNode.childReplies.push(replyNode);
+        continue;
+      }
+    }
+
+    rootReplies.push(replyNode);
+  }
+
+  return rootReplies;
+};
+
+type ReplyTreeProps = {
+  replyNode: ReplyNode;
+  isAdmin: boolean;
+  isLoggedIn: boolean;
+  onVoteReply: (replyId: string, value: number) => void;
+  onDeleteReply: (replyId: string) => void;
+  onReply: (parentReplyId: string) => void;
+};
+
+function ReplyTree({
+  replyNode,
+  isAdmin,
+  isLoggedIn,
+  onVoteReply,
+  onDeleteReply,
+  onReply,
+}: ReplyTreeProps) {
+  const imageAttachment = replyNode.attachments.find((attachment) =>
+    attachment.mimeType.startsWith("image/"),
+  );
+
+  return (
+    <div className="space-y-4">
+      <article className="relative rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5">
+        {isAdmin ? (
+          <button
+            type="button"
+            aria-label={`Delete reply ${replyNode.id}`}
+            onClick={() => onDeleteReply(replyNode.id)}
+            className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
+        <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">
+          {replyNode.body}
+        </p>
+        {imageAttachment ? (
+          <div className="mt-4 flex max-h-80 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={getApiUrl(`/api/attachments/${imageAttachment.id}`)}
+              alt={imageAttachment.originalFilename}
+              className="h-auto max-h-72 w-auto max-w-full object-contain"
+            />
+          </div>
+        ) : null}
+        <div className="mt-4 flex items-center justify-between gap-4 text-sm text-slate-600">
+          <div className="flex flex-col gap-1">
+            <p>Author: {replyNode.author.displayName}</p>
+            <p>Created: {formatDateTime(replyNode.createdAt)}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <VoteControls
+              score={replyNode.vote.score}
+              currentUserVote={replyNode.vote.currentUserVote}
+              isLoggedIn={isLoggedIn}
+              onVote={(value) => onVoteReply(replyNode.id, value)}
+            />
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => onReply(replyNode.id)}
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200"
+              >
+                Reply
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </article>
+
+      {replyNode.childReplies.length ? (
+        <div className="space-y-4 border-l border-slate-200 pl-4 sm:pl-6">
+          {replyNode.childReplies.map((childReplyNode) => (
+            <ReplyTree
+              key={childReplyNode.id}
+              replyNode={childReplyNode}
+              isAdmin={isAdmin}
+              isLoggedIn={isLoggedIn}
+              onVoteReply={onVoteReply}
+              onDeleteReply={onDeleteReply}
+              onReply={onReply}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export default function PostDetailPageContent({
   channelName,
@@ -106,6 +249,7 @@ export default function PostDetailPageContent({
   const [selectedParentReplyId, setSelectedParentReplyId] = useState<
     string | null
   >(null);
+  const replyTree = useMemo(() => buildReplyTree(replies), [replies]);
 
   useEffect(() => {
     let isMounted = true;
@@ -115,9 +259,16 @@ export default function PostDetailPageContent({
         setIsLoading(true);
         setErrorMessage(null);
 
-        const postResponse = await fetch(getApiUrl(`/api/posts/${postId}`), {
-          cache: "no-store",
-        });
+        const postResponse = await fetch(
+          getApiUrl(
+            `/api/posts/${postId}${
+              currentUser?.id ? `?userId=${encodeURIComponent(currentUser.id)}` : ""
+            }`,
+          ),
+          {
+            cache: "no-store",
+          },
+        );
 
         const postBody = (await postResponse.json()) as
           | PostResponse
@@ -136,7 +287,11 @@ export default function PostDetailPageContent({
         }
 
         const repliesResponse = await fetch(
-          getApiUrl(`/api/posts/${postId}/replies`),
+          getApiUrl(
+            `/api/posts/${postId}/replies${
+              currentUser?.id ? `?userId=${encodeURIComponent(currentUser.id)}` : ""
+            }`,
+          ),
           {
             cache: "no-store",
           },
@@ -182,7 +337,7 @@ export default function PostDetailPageContent({
     return () => {
       isMounted = false;
     };
-  }, [postId]);
+  }, [postId, currentUser?.id]);
 
   const openCreateModal = (parentReplyId: string | null) => {
     setSelectedParentReplyId(parentReplyId);
@@ -265,6 +420,10 @@ export default function PostDetailPageContent({
       const newReply: Reply = {
         ...replyBody.reply,
         attachments: [],
+        vote: {
+          score: 0,
+          currentUserVote: 0,
+        },
       };
 
       if (values.image) {
@@ -377,26 +536,101 @@ export default function PostDetailPageContent({
     }
   };
 
-  const getReplyDepth = (reply: Reply, allReplies: Reply[]) => {
-    let depth = 0;
-    let currentParentId = reply.parentReplyId;
-    let safetyCounter = 0;
-
-    while (currentParentId && depth < 3 && safetyCounter < allReplies.length) {
-      const parentReply = allReplies.find(
-        (candidate) => candidate.id === currentParentId,
-      );
-
-      if (!parentReply) {
-        break;
-      }
-
-      depth += 1;
-      currentParentId = parentReply.parentReplyId;
-      safetyCounter += 1;
+  const handleVotePost = async (value: number) => {
+    if (!currentUser?.id || !post) {
+      return;
     }
 
-    return depth;
+    try {
+      const response = await fetch(getApiUrl(`/api/posts/${post.id}/vote`), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: currentUser.id,
+          value,
+        }),
+      });
+
+      const responseBody = (await response.json()) as
+        | { vote: { score: number; currentUserVote: number } }
+        | ApiErrorResponse;
+
+      if (!response.ok || !("vote" in responseBody)) {
+        throw new Error(
+          "message" in responseBody && responseBody.message
+            ? responseBody.message
+            : "Unable to update vote right now.",
+        );
+      }
+
+      setPost((currentPost) =>
+        currentPost
+          ? {
+              ...currentPost,
+              vote: responseBody.vote,
+            }
+          : currentPost,
+      );
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to update vote right now.",
+      );
+    }
+  };
+
+  const handleVoteReply = async (replyId: string, value: number) => {
+    if (!currentUser?.id) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        getApiUrl(`/api/posts/${postId}/replies/${replyId}/vote`),
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            userId: currentUser.id,
+            value,
+          }),
+        },
+      );
+
+      const responseBody = (await response.json()) as
+        | { vote: { score: number; currentUserVote: number } }
+        | ApiErrorResponse;
+
+      if (!response.ok || !("vote" in responseBody)) {
+        throw new Error(
+          "message" in responseBody && responseBody.message
+            ? responseBody.message
+            : "Unable to update vote right now.",
+        );
+      }
+
+      setReplies((currentReplies) =>
+        currentReplies.map((reply) =>
+          reply.id === replyId
+            ? {
+                ...reply,
+                vote: responseBody.vote,
+              }
+            : reply,
+        ),
+      );
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to update vote right now.",
+      );
+    }
   };
 
   return (
@@ -453,9 +687,17 @@ export default function PostDetailPageContent({
                           />
                         </div>
                       ))}
-                    <div className="flex flex-col gap-1 text-sm text-slate-600">
-                      <p>Author: {post.author.displayName}</p>
-                      <p>Created: {formatDateTime(post.createdAt)}</p>
+                    <div className="flex items-center justify-between gap-4 text-sm text-slate-600">
+                      <div className="flex flex-col gap-1">
+                        <p>Author: {post.author.displayName}</p>
+                        <p>Created: {formatDateTime(post.createdAt)}</p>
+                      </div>
+                      <VoteControls
+                        score={post.vote.score}
+                        currentUserVote={post.vote.currentUserVote}
+                        isLoggedIn={isLoggedIn}
+                        onVote={handleVotePost}
+                      />
                     </div>
                   </div>
 
@@ -490,66 +732,17 @@ export default function PostDetailPageContent({
                 </div>
               ) : (
                 <div className="space-y-4 pb-8">
-                  {replies.map((reply) => {
-                    const imageAttachment = reply.attachments.find((attachment) =>
-                      attachment.mimeType.startsWith("image/"),
-                    );
-                    const depth = getReplyDepth(reply, replies);
-                    const indentationClass =
-                      depth === 0
-                        ? "ml-0"
-                        : depth === 1
-                          ? "ml-12 sm:ml-16"
-                          : depth === 2
-                            ? "ml-24 sm:ml-32"
-                            : "ml-36 sm:ml-48";
-
-                    return (
-                      <article
-                        key={reply.id}
-                        className={`relative rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 ${indentationClass}`}
-                      >
-                        {isAdmin ? (
-                          <button
-                            type="button"
-                            aria-label={`Delete reply ${reply.id}`}
-                            onClick={() => openDeleteModal("reply", reply.id)}
-                            className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
-                          >
-                            <X className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        ) : null}
-                        <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                          {reply.body}
-                        </p>
-                        {imageAttachment ? (
-                          <div className="mt-4 flex max-h-80 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-3">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={getApiUrl(`/api/attachments/${imageAttachment.id}`)}
-                              alt={imageAttachment.originalFilename}
-                              className="h-auto max-h-72 w-auto max-w-full object-contain"
-                            />
-                          </div>
-                        ) : null}
-                        <div className="mt-4 flex items-center justify-between gap-4 text-sm text-slate-600">
-                          <div className="flex flex-col gap-1">
-                            <p>Author: {reply.author.displayName}</p>
-                            <p>Created: {formatDateTime(reply.createdAt)}</p>
-                          </div>
-                          {isLoggedIn ? (
-                            <button
-                              type="button"
-                              onClick={() => openCreateModal(reply.id)}
-                              className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200"
-                            >
-                              Reply
-                            </button>
-                          ) : null}
-                        </div>
-                      </article>
-                    );
-                  })}
+                  {replyTree.map((replyNode) => (
+                    <ReplyTree
+                      key={replyNode.id}
+                      replyNode={replyNode}
+                      isAdmin={isAdmin}
+                      isLoggedIn={isLoggedIn}
+                      onVoteReply={handleVoteReply}
+                      onDeleteReply={(replyId) => openDeleteModal("reply", replyId)}
+                      onReply={openCreateModal}
+                    />
+                  ))}
                 </div>
               )}
             </div>
