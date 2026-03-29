@@ -161,7 +161,7 @@ function ReplyTree({
             type="button"
             aria-label={`Delete reply ${replyNode.id}`}
             onClick={() => onDeleteReply(replyNode.id)}
-            className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
+            className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -195,7 +195,7 @@ function ReplyTree({
               <button
                 type="button"
                 onClick={() => onReply(replyNode.id)}
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
               >
                 Reply
               </button>
@@ -639,7 +639,7 @@ export default function PostDetailPageContent({
         <div className="pt-2">
           <Link
             href={`/channels/${encodeURIComponent(channelName)}`}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
             aria-label="Back to channel"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -706,7 +706,7 @@ export default function PostDetailPageContent({
                       <button
                         type="button"
                         onClick={() => openCreateModal(null)}
-                        className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-lg font-medium text-white transition-colors hover:bg-emerald-700"
+                        className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-lg font-medium text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2"
                       >
                         <span>Create</span>
                         <Plus className="h-5 w-5" aria-hidden="true" />
@@ -717,7 +717,7 @@ export default function PostDetailPageContent({
                         type="button"
                         aria-label={`Delete post ${post.title}`}
                         onClick={() => openDeleteModal("post", post.id)}
-                        className="rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                        className="rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>

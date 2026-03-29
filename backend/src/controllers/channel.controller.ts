@@ -3,6 +3,11 @@ import path from "node:path";
 import { AttachmentTargetType, Prisma, VoteTargetType } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import {
+  CHANNEL_NAME_MAX_LENGTH,
+  POST_TITLE_MAX_LENGTH,
+  TEXT_BODY_MAX_LENGTH,
+} from "../lib/validation";
 
 const normalizeInput = (value?: string) => {
   const trimmedValue = value?.trim();
@@ -87,6 +92,18 @@ export const postChannel = async (
     if (!name || !createdById) {
       return res.status(400).json({
         message: "name and createdById are required and cannot be blank",
+      });
+    }
+
+    if (name.length > CHANNEL_NAME_MAX_LENGTH) {
+      return res.status(400).json({
+        message: `name must be ${CHANNEL_NAME_MAX_LENGTH} characters or fewer`,
+      });
+    }
+
+    if (description && description.length > TEXT_BODY_MAX_LENGTH) {
+      return res.status(400).json({
+        message: `description must be ${TEXT_BODY_MAX_LENGTH} characters or fewer`,
       });
     }
 
@@ -425,6 +442,18 @@ export const postPosts = async (
     if (!authorId || !title) {
       return res.status(400).json({
         message: "authorId and title are required and cannot be blank",
+      });
+    }
+
+    if (title.length > POST_TITLE_MAX_LENGTH) {
+      return res.status(400).json({
+        message: `title must be ${POST_TITLE_MAX_LENGTH} characters or fewer`,
+      });
+    }
+
+    if (body && body.length > TEXT_BODY_MAX_LENGTH) {
+      return res.status(400).json({
+        message: `body must be ${TEXT_BODY_MAX_LENGTH} characters or fewer`,
       });
     }
 

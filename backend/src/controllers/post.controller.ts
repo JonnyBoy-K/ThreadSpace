@@ -3,6 +3,7 @@ import path from "node:path";
 import { AttachmentTargetType, Prisma, VoteTargetType } from "@prisma/client";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { TEXT_BODY_MAX_LENGTH } from "../lib/validation";
 
 const normalizeInput = (value?: string) => {
   const trimmedValue = value?.trim();
@@ -274,6 +275,12 @@ export const postReplies = async (
     if (!authorId) {
       return res.status(400).json({
         message: "authorId is required and cannot be blank",
+      });
+    }
+
+    if (body && body.length > TEXT_BODY_MAX_LENGTH) {
+      return res.status(400).json({
+        message: `body must be ${TEXT_BODY_MAX_LENGTH} characters or fewer`,
       });
     }
 

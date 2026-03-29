@@ -235,4 +235,48 @@ export const getAttachment = async (
 };
 
 // delete a attachment
-export const deleteAttachment = async (_req: Request<{postId: string}>, _res: Response) => {};
+export const deleteAttachment = async (
+  req: Request<{ attachmentId: string }>,
+  res: Response,
+) => {
+  try {
+    const attachment = await prisma.attachment.findUnique({
+      where: {
+        id: req.params.attachmentId,
+      },
+      select: {
+        id: true,
+        storagePath: true,
+      },
+    });
+
+    if (!attachment) {
+      return res.status(404).json({
+        message: "Attachment not found",
+      });
+    }
+
+    const absolutePath = path.resolve(process.cwd(), attachment.storagePath);
+
+    try {
+      await fs.unlink(absolutePath);
+    } catch {
+      // Best effort cleanup when the file is already missing.
+    }
+
+    await prisma.attachment.delete({
+      where: {
+        id: req.params.attachmentId,
+      },
+    });
+
+    return res.status(200).json({
+      message: "Attachment deleted",
+    });
+  } catch (error) {
+    console.error("Failed to delete attachment", error);
+    return res.status(500).json({
+      message: "Failed to delete attachment",
+    });
+  }
+};

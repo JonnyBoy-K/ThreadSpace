@@ -2,6 +2,11 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  USERNAME_MAX_LENGTH,
+} from "../src/lib/validation";
 
 type SignUpModalProps = {
   isOpen: boolean;
@@ -73,13 +78,34 @@ export default function SignUpModal({
       return;
     }
 
+    if (trimmedUsername.length > USERNAME_MAX_LENGTH) {
+      setValidationError(
+        `Username must be ${USERNAME_MAX_LENGTH} characters or fewer`,
+      );
+      return;
+    }
+
     if (!trimmedDisplayName) {
       setValidationError("Display name required");
       return;
     }
 
+    if (trimmedDisplayName.length > DISPLAY_NAME_MAX_LENGTH) {
+      setValidationError(
+        `Display name must be ${DISPLAY_NAME_MAX_LENGTH} characters or fewer`,
+      );
+      return;
+    }
+
     if (!trimmedPassword) {
       setValidationError("Password required");
+      return;
+    }
+
+    if (trimmedPassword.length > PASSWORD_MAX_LENGTH) {
+      setValidationError(
+        `Password must be ${PASSWORD_MAX_LENGTH} characters or fewer`,
+      );
       return;
     }
 
@@ -148,8 +174,9 @@ export default function SignUpModal({
                 type="text"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
-                placeholder="Choose a username"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400"
+                placeholder={`Choose a username (limit ${USERNAME_MAX_LENGTH} characters)`}
+                maxLength={USERNAME_MAX_LENGTH}
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                 disabled={isSubmitting}
               />
             </div>
@@ -166,8 +193,9 @@ export default function SignUpModal({
                 type="text"
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
-                placeholder="Choose a display name"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400"
+                placeholder={`Choose a display name (limit ${DISPLAY_NAME_MAX_LENGTH} characters)`}
+                maxLength={DISPLAY_NAME_MAX_LENGTH}
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                 disabled={isSubmitting}
               />
             </div>
@@ -184,8 +212,9 @@ export default function SignUpModal({
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Create a password"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400"
+                placeholder={`Create a password (limit ${PASSWORD_MAX_LENGTH} characters)`}
+                maxLength={PASSWORD_MAX_LENGTH}
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                 disabled={isSubmitting}
               />
             </div>
@@ -202,8 +231,9 @@ export default function SignUpModal({
                 type="password"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
-                placeholder="Enter your password again"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400"
+                placeholder={`Enter your password again (limit ${PASSWORD_MAX_LENGTH} characters)`}
+                maxLength={PASSWORD_MAX_LENGTH}
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                 disabled={isSubmitting}
               />
             </div>
@@ -213,14 +243,14 @@ export default function SignUpModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500"
+                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
               >
                 {isSubmitting ? "Submitting..." : "Submit"}
               </button>

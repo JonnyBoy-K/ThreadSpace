@@ -1,6 +1,7 @@
 import argon2 from "argon2";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { PASSWORD_MAX_LENGTH, USERNAME_MAX_LENGTH } from "../lib/validation";
 
 const normalizeInput = (value?: string) => {
   const trimmedValue = value?.trim();
@@ -22,6 +23,18 @@ export const signIn = async (
     if (!username || !password) {
       return res.status(400).json({
         message: "username and password are required and cannot be blank",
+      });
+    }
+
+    if (username.length > USERNAME_MAX_LENGTH) {
+      return res.status(400).json({
+        message: `username must be ${USERNAME_MAX_LENGTH} characters or fewer`,
+      });
+    }
+
+    if (password.length > PASSWORD_MAX_LENGTH) {
+      return res.status(400).json({
+        message: `password must be ${PASSWORD_MAX_LENGTH} characters or fewer`,
       });
     }
 

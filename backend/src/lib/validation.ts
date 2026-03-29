@@ -1,0 +1,6 @@
+export const USERNAME_MAX_LENGTH = 50;
+export const DISPLAY_NAME_MAX_LENGTH = 100;
+export const PASSWORD_MAX_LENGTH = 100;
+export const CHANNEL_NAME_MAX_LENGTH = 100;
+export const POST_TITLE_MAX_LENGTH = 100;
+export const TEXT_BODY_MAX_LENGTH = 500;

@@ -447,7 +447,7 @@ export default function ChannelDetailPageContent({
                   <button
                     type="button"
                     onClick={openCreateModal}
-                    className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-lg font-medium text-white transition-colors hover:bg-emerald-700"
+                    className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-lg font-medium text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2"
                   >
                     <span>Create</span>
                     <Plus className="h-5 w-5" aria-hidden="true" />
@@ -471,7 +471,7 @@ export default function ChannelDetailPageContent({
                     <Link
                       key={post.id}
                       href={`/channels/${encodeURIComponent(channel.name)}/posts/${post.id}`}
-                      className="relative block rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 transition-colors hover:bg-slate-100"
+                      className="relative block rounded-2xl border border-slate-200 bg-slate-50 px-5 py-5 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                     >
                       {isAdmin ? (
                         <button
@@ -482,7 +482,7 @@ export default function ChannelDetailPageContent({
                             event.stopPropagation();
                             openDeleteModal(post.id);
                           }}
-                          className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
+                          className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>

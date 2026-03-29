@@ -212,7 +212,7 @@ export default function UsersPage() {
                     type="button"
                     aria-label={`Delete user ${user.username}`}
                     onClick={() => openDeleteModal(user.id)}
-                    className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
+                    className="absolute right-4 top-4 rounded-full p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>

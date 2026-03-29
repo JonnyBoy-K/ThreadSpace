@@ -173,7 +173,7 @@ export default function NavBar() {
           <div className="flex min-w-0 items-center gap-4 md:gap-6">
             <Link
               href="/"
-              className={`${appNameFont.className} text-[2.55rem] font-semibold tracking-[-0.03em] text-[#6f00ff] subpixel-antialiased transition-colors hover:text-[#5a00d1]`}
+              className={`${appNameFont.className} rounded-md text-[2.55rem] font-semibold tracking-[-0.03em] text-[#6f00ff] subpixel-antialiased transition-colors hover:text-[#5a00d1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2`}
             >
               ThreadSpace
             </Link>
@@ -181,20 +181,20 @@ export default function NavBar() {
             <nav aria-label="Primary" className="flex items-center gap-2">
               <Link
                 href="/"
-                className="rounded-md px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                className="rounded-md px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
               >
                 Home
               </Link>
               <Link
                 href="/channels"
-                className="rounded-md px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                className="rounded-md px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
               >
                 Channels
               </Link>
               {currentUser?.role === "ADMIN" ? (
                 <Link
                   href="/users"
-                  className="rounded-md px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                  className="rounded-md px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                 >
                   Users
                 </Link>
@@ -216,7 +216,7 @@ export default function NavBar() {
 
                   openMenu();
                 }}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:bg-slate-100"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
               >
                 <svg
                   aria-hidden="true"
@@ -242,7 +242,7 @@ export default function NavBar() {
                   <button
                     type="button"
                     onClick={openSignOutModal}
-                    className="mt-3 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                    className="mt-3 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                   >
                     Sign out
                   </button>
@@ -254,14 +254,14 @@ export default function NavBar() {
               <button
                 type="button"
                 onClick={openSignInModal}
-                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500"
+                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
               >
                 Sign In
               </button>
               <button
                 type="button"
                 onClick={openSignUpModal}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
               >
                 Sign Up
               </button>

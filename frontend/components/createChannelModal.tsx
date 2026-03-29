@@ -2,6 +2,10 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import {
+  CHANNEL_NAME_MAX_LENGTH,
+  TEXT_BODY_MAX_LENGTH,
+} from "../src/lib/validation";
 
 type CreateChannelModalProps = {
   isOpen: boolean;
@@ -66,6 +70,20 @@ export default function CreateChannelModal({
       return;
     }
 
+    if (trimmedName.length > CHANNEL_NAME_MAX_LENGTH) {
+      setValidationError(
+        `Channel name must be ${CHANNEL_NAME_MAX_LENGTH} characters or fewer`,
+      );
+      return;
+    }
+
+    if (trimmedDescription.length > TEXT_BODY_MAX_LENGTH) {
+      setValidationError(
+        `Description must be ${TEXT_BODY_MAX_LENGTH} characters or fewer`,
+      );
+      return;
+    }
+
     setValidationError(null);
 
     await onSubmit({
@@ -122,8 +140,9 @@ export default function CreateChannelModal({
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Enter a channel name"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400"
+                placeholder={`Enter a channel name (limit ${CHANNEL_NAME_MAX_LENGTH} characters)`}
+                maxLength={CHANNEL_NAME_MAX_LENGTH}
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                 disabled={isSubmitting}
               />
             </div>
@@ -139,9 +158,10 @@ export default function CreateChannelModal({
                 id="channel-description"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Add an optional description for this channel"
+                placeholder={`Add an optional description for this channel (limit ${TEXT_BODY_MAX_LENGTH} characters)`}
                 rows={4}
-                className="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400"
+                maxLength={TEXT_BODY_MAX_LENGTH}
+                className="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                 disabled={isSubmitting}
               />
             </div>
@@ -151,14 +171,14 @@ export default function CreateChannelModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? "Creating..." : "Create"}
               </button>
