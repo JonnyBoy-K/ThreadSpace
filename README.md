@@ -2,7 +2,7 @@
 
 ThreadSpace is a channel-based discussion app for organizing conversations into channels, posts, and threaded replies with optional image attachments.
 
-## Part 1 Status
+## Current Features
 
 Implemented:
 
@@ -14,11 +14,13 @@ Implemented:
 - Single post page with nested replies
 - Reply-to-post and reply-to-reply flow
 - Optional image uploads for posts and replies
+- Voting on posts and replies
+- Search page with multiple query types and load-more pagination
+- Sign up, sign in, and sign out
+- Admin-only delete controls for users, channels, posts, and replies
 - PostgreSQL persistence through Prisma
 - Docker Compose startup for app + database
-- Prisma schema, migration, and seed data
-
-Authentication is not implemented yet, so create/reply actions are currently hidden behind temporary logged-out checks in the frontend.
+- Prisma schema, migrations, and seed data
 
 ## Tech Stack
 
@@ -37,13 +39,13 @@ Authentication is not implemented yet, so create/reply actions are currently hid
 
 ## Run Steps
 
-1. Copy the environment file:
+1. Copy the root environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-2. Start the full stack:
+2. Start the full stack with Docker Compose:
 
 ```bash
 docker compose up --build
@@ -53,6 +55,22 @@ docker compose up --build
 
 - Frontend: `http://localhost:3000`
 - Backend API: `http://localhost:3001`
+
+4. Seed data is applied automatically when the backend container starts.
+
+## Admin Credentials
+
+The seeded admin account is:
+
+- Username: `admin`
+- Password: `admin123`
+
+Additional seeded member accounts for testing:
+
+- `alice` / `alice123`
+- `bob` / `bob123`
+- `cara` / `cara123`
+- `dave` / `dave123`
 
 ## Docker Compose Behavior
 
@@ -66,6 +84,14 @@ When the backend container starts, it will automatically:
 
 The seed script is idempotent, so it can be run repeatedly without duplicating the seeded records.
 
+## Migrations and Seed
+
+- Prisma schema: [backend/prisma/schema.prisma]
+- Migration files: `backend/prisma/migrations`
+- Seed script: [backend/prisma/seed.ts]
+
+Docker Compose applies migrations with `prisma migrate deploy` and then runs `prisma db seed` automatically when the backend service starts.
+
 ## Seeded Data
 
 The seed includes sample:
@@ -78,6 +104,34 @@ The seed includes sample:
 - attachments
 
 This means a fresh Docker Compose startup on a new device will provision the database and load development data automatically.
+
+## Scripts
+
+Root workspace scripts:
+
+- `npm run dev:frontend`
+- `npm run dev:backend`
+- `npm run build`
+- `npm run lint`
+- `npm run prisma:generate`
+- `npm run prisma:migrate`
+- `npm run prisma:seed`
+
+Frontend scripts:
+
+- `npm --workspace frontend run dev`
+- `npm --workspace frontend run build`
+- `npm --workspace frontend run start`
+- `npm --workspace frontend run lint`
+
+Backend scripts:
+
+- `npm --workspace backend run dev`
+- `npm --workspace backend run build`
+- `npm --workspace backend run start`
+- `npm --workspace backend run prisma:generate`
+- `npm --workspace backend run prisma:migrate`
+- `npm --workspace backend run prisma:seed`
 
 ## Project Structure
 
@@ -117,6 +171,11 @@ The root `.env` should define:
 - `BACKEND_PORT`
 - `NEXT_PUBLIC_API_BASE_URL`
 - `JWT_SECRET`
+
+Additional example env files are included for local service-only runs:
+
+- `frontend/.env.example`
+- `backend/.env.example`
 
 ## Notes
 

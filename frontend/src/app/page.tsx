@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 py-10">
+    <main className="mx-auto flex box-border min-h-[calc(100vh-5rem)] w-full max-w-6xl flex-col px-6 py-10">
       <div className="space-y-8 rounded-3xl border border-slate-200 bg-white/85 p-8 shadow-lg shadow-slate-200/60 backdrop-blur sm:p-12">
         <div className="space-y-3">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-violet-700">
