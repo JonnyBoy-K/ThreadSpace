@@ -9,6 +9,7 @@ import {postRouter} from "./routes/post.routes";
 import {attachmentRouter} from "./routes/attachment.routes"
 import { userRouter } from "./routes/user.routes";
 import { authRouter } from "./routes/auth.routes";
+import { searchRouter } from "./routes/search.routes";
 
 export const app = express();
 
@@ -33,6 +34,7 @@ app.use("/api/posts", postRouter)
 app.use("/api/attachments", attachmentRouter)
 app.use("/api/users", userRouter)
 app.use("/api/auth", authRouter)
+app.use("/api/search", searchRouter)
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { useAuth } from "../src/lib/auth";
 import SignInModal from "./signInModal";
 import SignUpModal from "./signUpModal";
@@ -203,54 +204,71 @@ export default function NavBar() {
           </div>
 
           {isLoggedIn ? (
-            <div ref={accountMenuRef} className="relative">
-              <button
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={isMenuOpen}
-                onClick={() => {
-                  if (isMenuOpen) {
-                    closeMenu();
-                    return;
-                  }
-
-                  openMenu();
-                }}
+            <div className="flex items-center gap-3">
+              <Link
+                href="/search"
+                aria-label="Search"
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
               >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="h-6 w-6 fill-current"
-                >
-                  <path d="M12 12a4.25 4.25 0 1 0-4.25-4.25A4.25 4.25 0 0 0 12 12Zm0 2c-3.49 0-6.75 1.78-6.75 4.25A.75.75 0 0 0 6 19h12a.75.75 0 0 0 .75-.75C18.75 15.78 15.49 14 12 14Z" />
-                </svg>
-                <span className="sr-only">Open account menu</span>
-              </button>
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </Link>
 
-              {isMenuMounted ? (
-                <div
-                  className={`absolute right-0 top-14 w-48 rounded-xl border border-slate-200 bg-white p-3 shadow-lg transition-all duration-200 ${
-                    isMenuOpen
-                      ? "translate-y-0 opacity-100"
-                      : "pointer-events-none -translate-y-2 opacity-0"
-                  }`}
+              <div ref={accountMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={isMenuOpen}
+                  onClick={() => {
+                    if (isMenuOpen) {
+                      closeMenu();
+                      return;
+                    }
+
+                    openMenu();
+                  }}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
                 >
-                  <p className="border-b border-slate-100 pb-3 text-sm font-semibold text-slate-900">
-                    {currentUser?.displayName}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={openSignOutModal}
-                    className="mt-3 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-6 w-6 fill-current"
                   >
-                    Sign out
-                  </button>
-                </div>
-              ) : null}
+                    <path d="M12 12a4.25 4.25 0 1 0-4.25-4.25A4.25 4.25 0 0 0 12 12Zm0 2c-3.49 0-6.75 1.78-6.75 4.25A.75.75 0 0 0 6 19h12a.75.75 0 0 0 .75-.75C18.75 15.78 15.49 14 12 14Z" />
+                  </svg>
+                  <span className="sr-only">Open account menu</span>
+                </button>
+
+                {isMenuMounted ? (
+                  <div
+                    className={`absolute right-0 top-14 w-48 rounded-xl border border-slate-200 bg-white p-3 shadow-lg transition-all duration-200 ${
+                      isMenuOpen
+                        ? "translate-y-0 opacity-100"
+                        : "pointer-events-none -translate-y-2 opacity-0"
+                    }`}
+                  >
+                    <p className="border-b border-slate-100 pb-3 text-sm font-semibold text-slate-900">
+                      {currentUser?.displayName}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={openSignOutModal}
+                      className="mt-3 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           ) : (
             <div className="flex items-center gap-3">
+              <Link
+                href="/search"
+                aria-label="Search"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
+              >
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </Link>
               <button
                 type="button"
                 onClick={openSignInModal}

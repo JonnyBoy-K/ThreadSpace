@@ -122,3 +122,69 @@ The root `.env` should define:
 
 - The database uses a persistent Docker volume.
 - If you want a fully clean seeded reset, remove containers and volumes, then run `docker compose up --build` again.
+
+## Part 4 Search
+
+ThreadSpace includes a dedicated search page at `/search` and a backend search API at `/api/search`.
+
+### Supported Query Types
+
+- `substring`: searches matching text across posts and replies
+- `author`: searches for content by a matching username or display name
+- `most-posts`: returns users with the highest post counts
+- `least-posts`: returns users with the lowest post counts, limited to users with at least one post
+- `ranked-content`: returns the highest- or lowest-ranked posts and replies by vote score
+
+### Searched Fields
+
+- `substring`
+  - `Post.title`
+  - `Post.body`
+  - `Reply.body`
+- `author`
+  - `User.username`
+  - `User.displayName`
+- `most-posts` / `least-posts`
+  - `Post.authorId` grouped by `User`
+- `ranked-content`
+  - aggregated `Vote.value` on posts and replies
+
+### Ranking Formula
+
+- `substring`
+  - title match = 3 points
+  - post body or reply body match = 1 point
+  - ties are broken by newest content first
+- `author`
+  - newest content first
+- `most-posts`
+  - highest post count first
+- `least-posts`
+  - lowest post count first
+- `ranked-content`
+  - ordered by net vote score
+  - ties are broken by higher vote count, then newest content first
+  - only content with at least one vote is included
+
+### Search Result Context
+
+Search results include context snippets and route users back to the underlying content:
+
+- post results link to the post thread
+- reply results link to the parent post thread
+- user post-count results link to that user's latest post
+
+### Search Indexes
+
+Search-specific indexes are added in `backend/prisma/migrations/0002_search_indexes/migration.sql`:
+
+- trigram GIN indexes for:
+  - `User.displayName`
+  - `User.username`
+  - `Post.title`
+  - `Post.body`
+  - `Reply.body`
+- a composite vote index on:
+  - `Vote(targetType, targetId, value)`
+
+These improve substring matching and vote-based ranking queries in PostgreSQL.

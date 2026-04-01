@@ -14,6 +14,8 @@ async function main() {
     admin: "admin123",
     alice: "alice123",
     bob: "bob123",
+    cara: "cara123",
+    dave: "dave123",
   };
 
   const users = [
@@ -36,6 +38,20 @@ async function main() {
       username: "bob",
       displayName: "Bob",
       passwordHash: await argon2.hash(seedPasswords.bob),
+      role: UserRole.MEMBER,
+    },
+    {
+      id: "seed-user-cara",
+      username: "cara",
+      displayName: "Cara",
+      passwordHash: await argon2.hash(seedPasswords.cara),
+      role: UserRole.MEMBER,
+    },
+    {
+      id: "seed-user-dave",
+      username: "dave",
+      displayName: "Dave",
+      passwordHash: await argon2.hash(seedPasswords.dave),
       role: UserRole.MEMBER,
     },
   ];
@@ -96,6 +112,12 @@ async function main() {
       description: null,
       createdById: "seed-user-alice",
     },
+    {
+      id: "seed-channel-testing",
+      name: "testing",
+      description: "Test plans, bug repro steps, and release-readiness checklists.",
+      createdById: "seed-user-cara",
+    },
   ];
 
   for (const channel of channels) {
@@ -146,6 +168,69 @@ async function main() {
       title: "UI feedback roundup",
       body: "We have enough structure in place to start collecting feedback on navigation, channel browsing, and post readability. Add any interface notes here so we can track them in one place.",
     },
+    {
+      id: "seed-post-typescript-types",
+      channelId: "seed-channel-typescript",
+      authorId: "seed-user-cara",
+      title: "Best way to share API types between frontend and backend",
+      body: "I want to avoid copy-pasting response types between the Express server and the Next.js frontend. Is there a simple pattern that keeps both sides aligned without turning the repo into a giant monorepo abstraction exercise?",
+    },
+    {
+      id: "seed-post-typescript-guards",
+      channelId: "seed-channel-typescript",
+      authorId: "seed-user-dave",
+      title: "Type narrowing after fetch responses",
+      body: "When a response can be either a success shape or an error shape, what is the cleanest way to guard access to nested fields in TypeScript without creating noisy code everywhere?",
+    },
+    {
+      id: "seed-post-design-navbar",
+      channelId: "seed-channel-design",
+      authorId: "seed-user-alice",
+      title: "Navbar spacing and purple branding notes",
+      body: "The current navbar layout is close, but I think the brand text and action buttons still need tighter visual rhythm. I also want the purple heading color to stay consistent across channels, posts, and search.",
+    },
+    {
+      id: "seed-post-design-cards",
+      channelId: "seed-channel-design",
+      authorId: "seed-user-cara",
+      title: "Card spacing for search results",
+      body: "Search results should probably reuse the same card language as channels and posts. That keeps the app feeling unified and makes clickable content easier to scan during demos.",
+    },
+    {
+      id: "seed-post-debugging-404",
+      channelId: "seed-channel-debugging",
+      authorId: "seed-user-bob",
+      title: "Intermittent 404 on nested post route",
+      body: "I am still documenting the weird nested route issue where the navbar renders but the post detail page throws a hard 404. It seems tied to the dev server rather than the API itself.",
+    },
+    {
+      id: "seed-post-debugging-hydration",
+      channelId: "seed-channel-debugging",
+      authorId: "seed-user-dave",
+      title: "Hydration mismatch after auth state loads",
+      body: "The mismatch came from the server rendering signed-out HTML and the client immediately hydrating with a stored user. The fix was to make the auth snapshot stable before hydration.",
+    },
+    {
+      id: "seed-post-resources-docs",
+      channelId: "seed-channel-resources",
+      authorId: "seed-user-admin",
+      title: "Helpful project references",
+      body: "Dropping a small list of references for Prisma indexing, App Router routing patterns, and accessible dialog design. This should make it easier to justify implementation decisions in the final report.",
+    },
+    {
+      id: "seed-post-testing-plan",
+      channelId: "seed-channel-testing",
+      authorId: "seed-user-cara",
+      title: "Manual regression checklist for demo prep",
+      body: "Before recording the demo, I want to step through sign in, sign out, channel creation, post creation, reply threading, voting, admin deletes, and search load-more behavior in a single run.",
+    },
+    {
+      id: "seed-post-testing-mobile",
+      channelId: "seed-channel-testing",
+      authorId: "seed-user-dave",
+      title: "Mobile layout smoke test notes",
+      body: "On smaller screens the search filters wrap well, but I still want to verify that the navbar buttons, reply cards, and vote controls remain easy to tap and visually clear.",
+    },
   ];
 
   for (const post of posts) {
@@ -182,6 +267,62 @@ async function main() {
       parentReplyId: null,
       authorId: "seed-user-admin",
       body: "Use the compose health check and keep the backend retry-friendly.",
+    },
+    {
+      id: "seed-reply-4",
+      postId: "seed-post-announcement-feedback",
+      parentReplyId: null,
+      authorId: "seed-user-bob",
+      body: "The card spacing feels a lot better now that the page widths are more consistent. I still think search results should show a short snippet and the linked channel name.",
+    },
+    {
+      id: "seed-reply-5",
+      postId: "seed-post-announcement-feedback",
+      parentReplyId: "seed-reply-4",
+      authorId: "seed-user-admin",
+      body: "Agreed. The snippet gives enough context for a demo without forcing someone to click into every result.",
+    },
+    {
+      id: "seed-reply-6",
+      postId: "seed-post-typescript-types",
+      parentReplyId: null,
+      authorId: "seed-user-admin",
+      body: "A shared types package would be the cleanest long-term option, but for this project a lightweight shared file or explicit duplicated API contracts may be enough.",
+    },
+    {
+      id: "seed-reply-7",
+      postId: "seed-post-typescript-types",
+      parentReplyId: "seed-reply-6",
+      authorId: "seed-user-cara",
+      body: "That makes sense. I mostly want to avoid drifting response shapes when I add new fields like vote score or search snippets.",
+    },
+    {
+      id: "seed-reply-8",
+      postId: "seed-post-debugging-404",
+      parentReplyId: null,
+      authorId: "seed-user-dave",
+      body: "I hit the same issue after a container restart. It looked like the route file existed, but the dev server acted like the nested page had disappeared.",
+    },
+    {
+      id: "seed-reply-9",
+      postId: "seed-post-debugging-404",
+      parentReplyId: "seed-reply-8",
+      authorId: "seed-user-bob",
+      body: "Exactly. The most reliable workaround seemed to be restructuring the route and avoiding the flakiest dev tooling path.",
+    },
+    {
+      id: "seed-reply-10",
+      postId: "seed-post-testing-plan",
+      parentReplyId: null,
+      authorId: "seed-user-alice",
+      body: "Add search author queries and ranked-content queries to the checklist too. Those are easy to forget when rehearsing the full flow.",
+    },
+    {
+      id: "seed-reply-11",
+      postId: "seed-post-testing-mobile",
+      parentReplyId: null,
+      authorId: "seed-user-cara",
+      body: "The responsive wrapping looks good in screenshots, but I want one more pass on the load-more button spacing and the stacked metadata under search result cards.",
     },
   ];
 
@@ -220,12 +361,82 @@ async function main() {
       targetId: "seed-post-docker",
       value: -1,
     },
+    {
+      id: "seed-vote-4",
+      userId: "seed-user-admin",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-announcement-feedback",
+      value: 1,
+    },
+    {
+      id: "seed-vote-5",
+      userId: "seed-user-bob",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-announcement-feedback",
+      value: 1,
+    },
+    {
+      id: "seed-vote-6",
+      userId: "seed-user-cara",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-design-cards",
+      value: 1,
+    },
+    {
+      id: "seed-vote-7",
+      userId: "seed-user-admin",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-debugging-404",
+      value: -1,
+    },
+    {
+      id: "seed-vote-8",
+      userId: "seed-user-alice",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-debugging-404",
+      value: -1,
+    },
+    {
+      id: "seed-vote-9",
+      userId: "seed-user-dave",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-testing-plan",
+      value: 1,
+    },
+    {
+      id: "seed-vote-10",
+      userId: "seed-user-admin",
+      targetType: VoteTargetType.REPLY,
+      targetId: "seed-reply-8",
+      value: 1,
+    },
+    {
+      id: "seed-vote-11",
+      userId: "seed-user-cara",
+      targetType: VoteTargetType.REPLY,
+      targetId: "seed-reply-10",
+      value: 1,
+    },
+    {
+      id: "seed-vote-12",
+      userId: "seed-user-bob",
+      targetType: VoteTargetType.REPLY,
+      targetId: "seed-reply-11",
+      value: -1,
+    },
   ];
 
   for (const vote of votes) {
     await prisma.vote.upsert({
-      where: { id: vote.id },
+      where: {
+        userId_targetType_targetId: {
+          userId: vote.userId,
+          targetType: vote.targetType,
+          targetId: vote.targetId,
+        },
+      },
       update: {
+        id: vote.id,
         userId: vote.userId,
         targetType: vote.targetType,
         targetId: vote.targetId,
