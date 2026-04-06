@@ -1,4 +1,3 @@
 # Docs Stub
 
-Use this folder for assignment notes, architecture decisions, report content, or setup screenshots later in development.
-
+Use this folder for architecture notes, design writeups, setup screenshots, or other project documentation.

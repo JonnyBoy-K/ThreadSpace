@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "Express + Prisma backend scaffold for the CMPT 353 project",
+  "description": "Express and Prisma backend for the ThreadSpace discussion app",
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",

@@ -12,6 +12,4 @@ export const env = {
     process.env.DATABASE_URL ??
     "postgresql://postgres:postgres@localhost:5432/cmpt353_project?schema=public",
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
-  jwtSecret: process.env.JWT_SECRET ?? "dev-secret",
 };
-

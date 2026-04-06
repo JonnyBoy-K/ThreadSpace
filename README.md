@@ -133,6 +133,17 @@ Backend scripts:
 - `npm --workspace backend run prisma:migrate`
 - `npm --workspace backend run prisma:seed`
 
+## Authentication Note
+
+Authentication in this project is implemented for demo/course-project use rather than production deployment.
+
+- credentials are verified by the backend
+- passwords are hashed with Argon2 before storage
+- signed-in user state is then persisted in the frontend using local storage
+- the app does not currently use a production-grade server-side session or token-based auth flow
+
+Because of that, this repository should be treated as a demo implementation rather than a production-ready authentication system.
+
 ## Project Structure
 
 ```text
@@ -170,7 +181,6 @@ The root `.env` should define:
 - `FRONTEND_PORT`
 - `BACKEND_PORT`
 - `NEXT_PUBLIC_API_BASE_URL`
-- `JWT_SECRET`
 
 Additional example env files are included for local service-only runs:
 

@@ -1,4 +1,6 @@
 import "dotenv/config";
+import fs from "node:fs/promises";
+import path from "node:path";
 import argon2 from "argon2";
 import {
   AttachmentTargetType,
@@ -17,6 +19,14 @@ async function main() {
     cara: "cara123",
     dave: "dave123",
   };
+
+  // Reset all app data so reseeding returns the DB to a clean demo-only state.
+  await prisma.attachment.deleteMany();
+  await prisma.vote.deleteMany();
+  await prisma.reply.deleteMany();
+  await prisma.post.deleteMany();
+  await prisma.channel.deleteMany();
+  await prisma.user.deleteMany();
 
   const users = [
     {
@@ -56,24 +66,15 @@ async function main() {
     },
   ];
 
-  for (const user of users) {
-    await prisma.user.upsert({
-      where: { id: user.id },
-      update: {
-        username: user.username,
-        displayName: user.displayName,
-        passwordHash: user.passwordHash,
-        role: user.role,
-      },
-      create: user,
-    });
-  }
+  await prisma.user.createMany({
+    data: users,
+  });
 
   const channels = [
     {
       id: "seed-channel-general",
       name: "general",
-      description: "General course and project discussion.",
+      description: "General project discussion.",
       createdById: "seed-user-admin",
     },
     {
@@ -109,7 +110,7 @@ async function main() {
     {
       id: "seed-channel-resources",
       name: "resources",
-      description: null,
+      description: "Helpful references, demo assets, and setup notes.",
       createdById: "seed-user-alice",
     },
     {
@@ -120,17 +121,9 @@ async function main() {
     },
   ];
 
-  for (const channel of channels) {
-    await prisma.channel.upsert({
-      where: { id: channel.id },
-      update: {
-        name: channel.name,
-        description: channel.description,
-        createdById: channel.createdById,
-      },
-      create: channel,
-    });
-  }
+  await prisma.channel.createMany({
+    data: channels,
+  });
 
   const posts = [
     {
@@ -141,11 +134,32 @@ async function main() {
       body: "Looking for a clean way to split frontend, backend, and database work.",
     },
     {
+      id: "seed-post-demo-plan",
+      channelId: "seed-channel-general",
+      authorId: "seed-user-admin",
+      title: "Demo recording order",
+      body: "I want the demo to cover sign in, channel browsing, post creation, threaded replies, voting, search, and admin deletes in one clean run.",
+    },
+    {
+      id: "seed-post-search-notes",
+      channelId: "seed-channel-general",
+      authorId: "seed-user-dave",
+      title: "Search ideas worth keeping",
+      body: "The dedicated search page feels strong because it supports content search, author search, post-count queries, and ranking queries in one place.",
+    },
+    {
       id: "seed-post-docker",
       channelId: "seed-channel-docker",
       authorId: "seed-user-bob",
       title: "Docker compose startup issue",
       body: "The database starts, but I need to verify how the backend should wait for it.",
+    },
+    {
+      id: "seed-post-docker-reset",
+      channelId: "seed-channel-docker",
+      authorId: "seed-user-cara",
+      title: "Best way to reset the database",
+      body: "For demo cleanup I want a reliable way to wipe the database and return to seeded data only.",
     },
     {
       id: "seed-post-announcement-demo",
@@ -218,6 +232,13 @@ async function main() {
       body: "Dropping a small list of references for Prisma indexing, App Router routing patterns, and accessible dialog design. This should make it easier to justify implementation decisions in the final report.",
     },
     {
+      id: "seed-post-image-bird",
+      channelId: "seed-channel-resources",
+      authorId: "seed-user-bob",
+      title: "Test post with image",
+      body: "This seeded post exists to show that image attachments render correctly in the app and survive a database reset.",
+    },
+    {
       id: "seed-post-testing-plan",
       channelId: "seed-channel-testing",
       authorId: "seed-user-cara",
@@ -233,18 +254,9 @@ async function main() {
     },
   ];
 
-  for (const post of posts) {
-    await prisma.post.upsert({
-      where: { id: post.id },
-      update: {
-        channelId: post.channelId,
-        authorId: post.authorId,
-        title: post.title,
-        body: post.body,
-      },
-      create: post,
-    });
-  }
+  await prisma.post.createMany({
+    data: posts,
+  });
 
   const replies = [
     {
@@ -263,62 +275,97 @@ async function main() {
     },
     {
       id: "seed-reply-3",
+      postId: "seed-post-demo-plan",
+      parentReplyId: null,
+      authorId: "seed-user-bob",
+      body: "Start with admin sign in, then show content creation, then finish with search and moderation.",
+    },
+    {
+      id: "seed-reply-4",
+      postId: "seed-post-search-notes",
+      parentReplyId: null,
+      authorId: "seed-user-cara",
+      body: "The load-more button is especially useful for demoing that results are paginated and not all dumped at once.",
+    },
+    {
+      id: "seed-reply-5",
       postId: "seed-post-docker",
       parentReplyId: null,
       authorId: "seed-user-admin",
       body: "Use the compose health check and keep the backend retry-friendly.",
     },
     {
-      id: "seed-reply-4",
+      id: "seed-reply-6",
+      postId: "seed-post-docker-reset",
+      parentReplyId: null,
+      authorId: "seed-user-admin",
+      body: "The simplest demo reset is to clear the volume or run a seed that deletes existing app rows before recreating them.",
+    },
+    {
+      id: "seed-reply-7",
       postId: "seed-post-announcement-feedback",
       parentReplyId: null,
       authorId: "seed-user-bob",
       body: "The card spacing feels a lot better now that the page widths are more consistent. I still think search results should show a short snippet and the linked channel name.",
     },
     {
-      id: "seed-reply-5",
+      id: "seed-reply-8",
       postId: "seed-post-announcement-feedback",
-      parentReplyId: "seed-reply-4",
+      parentReplyId: "seed-reply-7",
       authorId: "seed-user-admin",
       body: "Agreed. The snippet gives enough context for a demo without forcing someone to click into every result.",
     },
     {
-      id: "seed-reply-6",
+      id: "seed-reply-9",
       postId: "seed-post-typescript-types",
       parentReplyId: null,
       authorId: "seed-user-admin",
       body: "A shared types package would be the cleanest long-term option, but for this project a lightweight shared file or explicit duplicated API contracts may be enough.",
     },
     {
-      id: "seed-reply-7",
+      id: "seed-reply-10",
       postId: "seed-post-typescript-types",
-      parentReplyId: "seed-reply-6",
+      parentReplyId: "seed-reply-9",
       authorId: "seed-user-cara",
       body: "That makes sense. I mostly want to avoid drifting response shapes when I add new fields like vote score or search snippets.",
     },
     {
-      id: "seed-reply-8",
+      id: "seed-reply-11",
+      postId: "seed-post-design-navbar",
+      parentReplyId: null,
+      authorId: "seed-user-dave",
+      body: "The purple is strong now, but spacing does most of the work in making the navbar feel intentional rather than crowded.",
+    },
+    {
+      id: "seed-reply-12",
       postId: "seed-post-debugging-404",
       parentReplyId: null,
       authorId: "seed-user-dave",
       body: "I hit the same issue after a container restart. It looked like the route file existed, but the dev server acted like the nested page had disappeared.",
     },
     {
-      id: "seed-reply-9",
+      id: "seed-reply-13",
       postId: "seed-post-debugging-404",
-      parentReplyId: "seed-reply-8",
+      parentReplyId: "seed-reply-12",
       authorId: "seed-user-bob",
       body: "Exactly. The most reliable workaround seemed to be restructuring the route and avoiding the flakiest dev tooling path.",
     },
     {
-      id: "seed-reply-10",
+      id: "seed-reply-14",
+      postId: "seed-post-image-bird",
+      parentReplyId: null,
+      authorId: "seed-user-alice",
+      body: "Perfect. This gives us a clean seeded example of a post with an image attachment for demos and screenshots.",
+    },
+    {
+      id: "seed-reply-15",
       postId: "seed-post-testing-plan",
       parentReplyId: null,
       authorId: "seed-user-alice",
       body: "Add search author queries and ranked-content queries to the checklist too. Those are easy to forget when rehearsing the full flow.",
     },
     {
-      id: "seed-reply-11",
+      id: "seed-reply-16",
       postId: "seed-post-testing-mobile",
       parentReplyId: null,
       authorId: "seed-user-cara",
@@ -326,161 +373,119 @@ async function main() {
     },
   ];
 
-  for (const reply of replies) {
-    await prisma.reply.upsert({
-      where: { id: reply.id },
-      update: {
-        postId: reply.postId,
-        parentReplyId: reply.parentReplyId,
-        authorId: reply.authorId,
-        body: reply.body,
-      },
-      create: reply,
-    });
-  }
+  await prisma.reply.createMany({
+    data: replies,
+  });
 
   const votes = [
     {
-      id: "seed-vote-1",
       userId: "seed-user-admin",
       targetType: VoteTargetType.POST,
       targetId: "seed-post-setup",
       value: 1,
     },
     {
-      id: "seed-vote-2",
       userId: "seed-user-bob",
       targetType: VoteTargetType.REPLY,
       targetId: "seed-reply-1",
       value: 1,
     },
     {
-      id: "seed-vote-3",
       userId: "seed-user-alice",
       targetType: VoteTargetType.POST,
       targetId: "seed-post-docker",
       value: -1,
     },
     {
-      id: "seed-vote-4",
       userId: "seed-user-admin",
       targetType: VoteTargetType.POST,
       targetId: "seed-post-announcement-feedback",
       value: 1,
     },
     {
-      id: "seed-vote-5",
       userId: "seed-user-bob",
       targetType: VoteTargetType.POST,
       targetId: "seed-post-announcement-feedback",
       value: 1,
     },
     {
-      id: "seed-vote-6",
       userId: "seed-user-cara",
       targetType: VoteTargetType.POST,
       targetId: "seed-post-design-cards",
       value: 1,
     },
     {
-      id: "seed-vote-7",
       userId: "seed-user-admin",
       targetType: VoteTargetType.POST,
       targetId: "seed-post-debugging-404",
       value: -1,
     },
     {
-      id: "seed-vote-8",
       userId: "seed-user-alice",
       targetType: VoteTargetType.POST,
       targetId: "seed-post-debugging-404",
       value: -1,
     },
     {
-      id: "seed-vote-9",
       userId: "seed-user-dave",
       targetType: VoteTargetType.POST,
       targetId: "seed-post-testing-plan",
       value: 1,
     },
     {
-      id: "seed-vote-10",
+      userId: "seed-user-admin",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-image-bird",
+      value: 1,
+    },
+    {
+      userId: "seed-user-cara",
+      targetType: VoteTargetType.POST,
+      targetId: "seed-post-image-bird",
+      value: 1,
+    },
+    {
       userId: "seed-user-admin",
       targetType: VoteTargetType.REPLY,
-      targetId: "seed-reply-8",
+      targetId: "seed-reply-12",
       value: 1,
     },
     {
-      id: "seed-vote-11",
       userId: "seed-user-cara",
       targetType: VoteTargetType.REPLY,
-      targetId: "seed-reply-10",
+      targetId: "seed-reply-15",
       value: 1,
     },
     {
-      id: "seed-vote-12",
       userId: "seed-user-bob",
       targetType: VoteTargetType.REPLY,
-      targetId: "seed-reply-11",
+      targetId: "seed-reply-16",
       value: -1,
     },
   ];
 
-  for (const vote of votes) {
-    await prisma.vote.upsert({
-      where: {
-        userId_targetType_targetId: {
-          userId: vote.userId,
-          targetType: vote.targetType,
-          targetId: vote.targetId,
-        },
-      },
-      update: {
-        id: vote.id,
-        userId: vote.userId,
-        targetType: vote.targetType,
-        targetId: vote.targetId,
-        value: vote.value,
-      },
-      create: vote,
-    });
-  }
+  await prisma.vote.createMany({
+    data: votes,
+  });
 
-  const attachments = [
-    {
-      id: "seed-attachment-1",
-      targetType: AttachmentTargetType.POST,
-      targetId: "seed-post-docker",
-      mimeType: "image/png",
-      sizeBytes: 245760,
-      storagePath: "seed/post-docker-compose.png",
-      originalFilename: "docker-compose-screenshot.png",
-    },
-    {
-      id: "seed-attachment-2",
-      targetType: AttachmentTargetType.REPLY,
-      targetId: "seed-reply-3",
-      mimeType: "text/plain",
-      sizeBytes: 1024,
-      storagePath: "seed/backend-health.txt",
-      originalFilename: "backend-health.txt",
-    },
-  ];
+  const birdFilename = "9631b124-6032-4bf4-ba5b-0303b65fa566.jpg";
+  const birdRelativePath = path.posix.join("uploads", birdFilename);
+  const birdAbsolutePath = path.join(process.cwd(), birdRelativePath);
+  const birdStats = await fs.stat(birdAbsolutePath);
 
-  for (const attachment of attachments) {
-    await prisma.attachment.upsert({
-      where: { id: attachment.id },
-      update: {
-        targetType: attachment.targetType,
-        targetId: attachment.targetId,
-        mimeType: attachment.mimeType,
-        sizeBytes: attachment.sizeBytes,
-        storagePath: attachment.storagePath,
-        originalFilename: attachment.originalFilename,
+  await prisma.attachment.createMany({
+    data: [
+      {
+        id: "seed-attachment-bird-post",
+        targetType: AttachmentTargetType.POST,
+        targetId: "seed-post-image-bird",
+        mimeType: "image/jpeg",
+        sizeBytes: birdStats.size,
+        storagePath: birdRelativePath,
+        originalFilename: "little-bird.jpg",
       },
-      create: attachment,
-    });
-  }
+    ],
+  });
 }
 
 main()

@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CMPT 353 Project Scaffold",
-  description: "Development environment scaffold for the CMPT 353 course project",
+  title: "ThreadSpace",
+  description: "A channel-based programming discussion app with posts, threaded replies, voting, search, and image attachments.",
 };
 
 export default function RootLayout({
